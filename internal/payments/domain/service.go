@@ -212,6 +212,26 @@ func (s *Service) submit(ctx context.Context, userID, intentID string, allowed [
 // intent. Status guards allow exactly one committed review per intent, so
 // concurrent approvals can never double-credit.
 func (s *Service) Review(ctx context.Context, reviewerID, intentID, decision, reason string) (*store.Intent, error) {
+	return s.review(ctx, reviewerID, intentID, decision, reason, 0)
+}
+
+// maxApprovedAmount bounds the amount a reviewer may approve instead of the customer's own: the same trillion minor
+// units as core's largest top-up, so a typo cannot credit an absurd sum.
+const maxApprovedAmount = 1_000_000_000_000
+
+// ReviewAmount approves a wallet top-up paid by card or the Zarinpal link for amount (minor units) instead of the amount
+// the customer chose: the reviewer found another sum paid. The payment, the ledger credit and payment.succeeded.v1 all carry
+// that amount, in the same transaction as the approval. Anything else (an order's payment, a crypto payment, an amount
+// not above 0 or past maxApprovedAmount) is ErrInvalid.
+func (s *Service) ReviewAmount(ctx context.Context, reviewerID, intentID, reason string, amount int64) (*store.Intent, error) {
+	if amount <= 0 || amount > maxApprovedAmount {
+		return nil, invalid("the approved amount must be above 0 and at most %d", maxApprovedAmount)
+	}
+	return s.review(ctx, reviewerID, intentID, "approved", reason, amount)
+}
+
+// review is Review; amount > 0 (approving only) is the amount found paid.
+func (s *Service) review(ctx context.Context, reviewerID, intentID, decision, reason string, amount int64) (*store.Intent, error) {
 	if decision != "approved" && decision != "rejected" {
 		return nil, invalid("decision must be approved or rejected")
 	}
@@ -233,7 +253,18 @@ func (s *Service) Review(ctx context.Context, reviewerID, intentID, decision, re
 			if err := s.guardApprovedTXID(ctx, tx, intentID, key); err != nil {
 				return err
 			}
-			in, err = s.st.TransitionSucceeded(ctx, tx, intentID)
+			if amount > 0 {
+				cur, gerr := s.st.GetIntent(ctx, tx, intentID)
+				if gerr != nil {
+					return gerr
+				}
+				if cur.OrderID != nil || (cur.Provider != provider.ManualCard && cur.Provider != provider.ManualZarinpal) {
+					return invalid("another amount can only be approved for a wallet top-up paid by card or the Zarinpal link")
+				}
+				in, err = s.st.TransitionSucceededAmount(ctx, tx, intentID, amount)
+			} else {
+				in, err = s.st.TransitionSucceeded(ctx, tx, intentID)
+			}
 			if err != nil {
 				return err
 			}

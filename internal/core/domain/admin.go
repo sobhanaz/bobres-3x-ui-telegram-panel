@@ -287,6 +287,54 @@ func (s *Service) ReviewPayment(ctx context.Context, actor *store.User, pay Paym
 	return status, nil
 }
 
+// AdminReviewPaymentAmount is AdminReviewPayment approving for another amount.
+func (s *Service) AdminReviewPaymentAmount(ctx context.Context, actorTelegramID int64, pay PaymentsClient, intentID, reason string, amount int64) (string, error) {
+	actor, err := s.requireStaff(ctx, actorTelegramID)
+	if err != nil {
+		return "", err
+	}
+	return s.ReviewPaymentAmount(ctx, actor, pay, intentID, reason, amount)
+}
+
+// ReviewPaymentAmount approves a wallet top-up paid by card or the Zarinpal link for amount (minor units) instead of the
+// amount the customer chose: the reviewer found another sum paid, and the wallet gets exactly that (a reseller's debt goes
+// down by it). Only a top-up (a payment with no order) waiting for review, and an amount from 1 to maxTopupMinor; anything
+// else is ErrInvalid and nothing changes. The audit entry keeps both amounts. Like ReviewPayment, the caller has checked
+// that the actor may.
+func (s *Service) ReviewPaymentAmount(ctx context.Context, actor *store.User, pay PaymentsClient, intentID, reason string, amount int64) (string, error) {
+	if amount <= 0 || amount > maxTopupMinor {
+		return "", invalid("the amount must be above 0 and at most %d", maxTopupMinor)
+	}
+	recs, _, err := pay.ListPayments(ctx, PaymentFilter{IntentID: intentID}, 1, 1)
+	if err != nil {
+		return "", err
+	}
+	var rec *PaymentRecord
+	for i := range recs {
+		if recs[i].IntentID == intentID {
+			rec = &recs[i]
+		}
+	}
+	switch {
+	case rec == nil:
+		return "", store.ErrNotFound
+	case rec.OrderID != "" || (rec.Provider != ManualCard && rec.Provider != ManualZarinpal):
+		return "", invalid("another amount can only be approved for a wallet top-up paid by card or the Zarinpal link")
+	case rec.Status != "confirming":
+		return "", invalid("only a payment waiting for review can be approved")
+	}
+	status, err := pay.ReviewAmount(ctx, actor.ID, intentID, reason, amount)
+	if err != nil {
+		return "", err
+	}
+	after := map[string]string{"decision": "approved", "order_id": "", "amount_chosen": strconv.FormatInt(rec.Amount, 10),
+		"amount_credited": strconv.FormatInt(amount, 10), "currency": rec.Currency}
+	if err := s.audit(ctx, nil, actor, "payment.review", "payment_intent", intentID, after, reason); err != nil {
+		return status, fmt.Errorf("payment reviewed but audit failed: %w", err)
+	}
+	return status, nil
+}
+
 // UserView is what an admin sees about a user.
 type UserView struct {
 	User          *store.User

@@ -809,7 +809,7 @@ func (h *Handler) onScene(r *req, st state.State) {
 		h.onConfigRenameText(r, st)
 	case sceneGiftCode:
 		h.onGiftCode(r)
-	case sceneAdminFind, sceneAdminAdjust, sceneAdminReason, sceneAdminInput:
+	case sceneAdminFind, sceneAdminAdjust, sceneAdminReason, sceneAdminInput, sceneAdminAmount:
 		h.onAdminScene(r, st)
 	case sceneResellerLabel, sceneResellerFind, sceneResellerRename, sceneResellerNote, sceneResellerPrefix:
 		h.onResellerScene(r, st)
@@ -840,6 +840,7 @@ const (
 	sceneAdminFind   = "adm_find"
 	sceneAdminAdjust = "adm_adjust"
 	sceneAdminReason = "adm_reason"
+	sceneAdminAmount = "adm_amount" // the amount received for a top-up approved for another amount (adm:oa)
 	// A reseller's name for a service they buy for a customer, a search of
 	// their services, a new name for one of them, and a private note on one.
 	sceneResellerLabel  = "rs_label"

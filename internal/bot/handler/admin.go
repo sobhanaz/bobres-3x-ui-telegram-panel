@@ -50,6 +50,10 @@ func (h *Handler) routeAdmin(r *req, rest string) {
 		h.showPaymentCard(r, arg)
 	case "ok":
 		h.review(r, arg, "approved", "")
+	case "oa":
+		h.askApprovedAmount(r, arg)
+	case "oc":
+		h.approveForAmount(r, arg)
 	case "no":
 		h.askRejectReason(r, arg)
 	case "nr":
@@ -340,8 +344,11 @@ func (h *Handler) showPaymentCard(r *req, intentID string) {
 	p := v.GetPayment()
 	if v.GetDecision() == "" && v.GetStatus() == "confirming" {
 		kb := (&tg.Keyboard{}).
-			Row(r.button("btn.approve", "adm:ok:"+p.GetIntentId()), r.button("btn.reject", "adm:no:"+p.GetIntentId())).
-			Row(r.button("btn.back", "adm:pend"))
+			Row(r.button("btn.approve", "adm:ok:"+p.GetIntentId()), r.button("btn.reject", "adm:no:"+p.GetIntentId()))
+		if topupByHand(p) { // the customer may have paid another amount than the one chosen
+			kb.Row(r.button("btn.approve_amount", "adm:oa:"+p.GetIntentId()))
+		}
+		kb.Row(r.button("btn.back", "adm:pend"))
 		h.sendPaymentCard(r, p, kb)
 		return
 	}
@@ -369,6 +376,73 @@ func (h *Handler) showPaymentCard(r *req, intentID string) {
 		r.send(r.t("admin.payment_closed", "user", user, "amount", amount, "status", esc(v.GetStatus())), toList)
 	}
 }
+
+// topupByHand reports a payment that can be approved for another amount: a wallet top-up (no order) paid by card or the
+// Zarinpal link (core's rule, ReviewPaymentAmount).
+func topupByHand(p *corev1.PendingPayment) bool {
+	return p.GetOrderId() == "" && (p.GetProvider() == "manual_card" || p.GetProvider() == "manual_zarinpal")
+}
+
+// askApprovedAmount (adm:oa:<intent>) asks the reviewer for the amount they found paid on a top-up waiting for review.
+func (h *Handler) askApprovedAmount(r *req, intentID string) {
+	v, err := h.core.AdminGetPayment(r.ctx, &corev1.AdminGetPaymentRequest{ActorTelegramId: h.actor(r), IntentId: intentID})
+	if status.Code(err) == codes.NotFound {
+		r.send(r.t("admin.payment_missing"), (&tg.Keyboard{}).Row(r.button("btn.back", "adm:pend")))
+		return
+	}
+	if err != nil {
+		r.fail(err)
+		return
+	}
+	p := v.GetPayment()
+	if v.GetDecision() != "" || v.GetStatus() != "confirming" || !topupByHand(p) {
+		r.toast, r.alert = r.t("admin.amount_not_allowed"), true
+		return
+	}
+	r.setState(sceneAdminAmount, map[string]string{
+		"intent": intentID, "msg": strconv.Itoa(itemMessage(r)),
+		"chosen": strconv.FormatInt(p.GetAmount().GetAmount(), 10), "currency": p.GetAmount().GetCurrency(), "user": displayName(p.GetUser()),
+	})
+	r.send(r.t("admin.amount_prompt", "user", esc(displayName(p.GetUser())), "amount", r.money(p.GetAmount().GetAmount(), p.GetAmount().GetCurrency())), cancelKeyboard(r))
+}
+
+// onApprovedAmount takes the typed amount and asks for a last tap before anything moves: a typo would credit a wallet.
+func (h *Handler) onApprovedAmount(r *req, st state.State) {
+	cur := st.Get("currency")
+	amount, ok := i18n.ParseNumber(strings.TrimSpace(r.msg.Text))
+	if !ok || amount <= 0 || amount > maxApprovedAmount {
+		r.send(r.t("admin.amount_bad"), cancelKeyboard(r))
+		return
+	}
+	chosen, _ := strconv.ParseInt(st.Get("chosen"), 10, 64)
+	next := map[string]string{}
+	for k, v := range st.Data {
+		next[k] = v
+	}
+	next["amount"] = strconv.FormatInt(amount, 10)
+	r.setState(sceneAdminAmount, next)
+	kb := (&tg.Keyboard{}).
+		Row(tg.CB(r.t("btn.amount_ok", "amount", r.money(amount, cur)), "adm:oc:"+st.Get("intent")).Success()).
+		Row(r.button("btn.cancel", "cancel"))
+	r.send(r.t("admin.amount_confirm", "user", esc(st.Get("user")), "amount", r.money(amount, cur), "chosen", r.money(chosen, cur)), kb)
+}
+
+// approveForAmount (adm:oc:<intent>) approves the top-up for the amount typed and confirmed: the wallet gets exactly that.
+func (h *Handler) approveForAmount(r *req, intentID string) {
+	st, err := h.state.Get(r.ctx, r.from.ID)
+	amount, _ := strconv.ParseInt(st.Get("amount"), 10, 64)
+	if err != nil || st.Scene != sceneAdminAmount || st.Get("intent") != intentID || amount <= 0 {
+		r.toast = r.t("error.expired")
+		h.showPending(r, "")
+		return
+	}
+	r.clearState()
+	msgID, _ := strconv.Atoi(st.Get("msg"))
+	h.reviewItemAmount(r, intentID, "approved", "", msgID, amount)
+}
+
+// maxApprovedAmount is the most a top-up may be approved for (core's largest top-up, in Toman).
+const maxApprovedAmount = 1_000_000_000_000
 
 // sendPaymentCard sends a waiting payment as a new message (a receipt photo
 // when there is one) with kb under it.
@@ -438,8 +512,13 @@ func itemMessage(r *req) int {
 }
 
 func (h *Handler) reviewItem(r *req, intentID, decision, reason string, msgID int) {
+	h.reviewItemAmount(r, intentID, decision, reason, msgID, 0)
+}
+
+// reviewItemAmount is reviewItem; amount > 0 approves for that amount (minor units) instead of the customer's own.
+func (h *Handler) reviewItemAmount(r *req, intentID, decision, reason string, msgID int, amount int64) {
 	_, err := h.core.ReviewManualPayment(r.ctx, &corev1.ReviewManualPaymentRequest{
-		ActorTelegramId: h.actor(r), IntentId: intentID, Decision: decision, Reason: reason,
+		ActorTelegramId: h.actor(r), IntentId: intentID, Decision: decision, Reason: reason, Amount: amount,
 	})
 	done := r.t("admin.approved")
 	if decision == "rejected" {
@@ -555,6 +634,8 @@ func (h *Handler) onAdminScene(r *req, st state.State) {
 			return
 		}
 		r.send(r.t("admin.adjust_done", "balance", r.money(w.GetBalance(), w.GetCurrency())), (&tg.Keyboard{}).Row(r.button("btn.back", "adm")))
+	case sceneAdminAmount:
+		h.onApprovedAmount(r, st)
 	case sceneAdminReason:
 		if text == "" {
 			r.send(r.t("admin.reject_custom"), cancelKeyboard(r))

@@ -346,7 +346,16 @@ func (s *Server) SubmitTXID(ctx context.Context, req *paymentsv1.SubmitTXIDReque
 
 // ReviewManualPayment applies an admin decision (approve/reject).
 func (s *Server) ReviewManualPayment(ctx context.Context, req *paymentsv1.ReviewManualPaymentRequest) (*paymentsv1.PaymentIntent, error) {
-	in, err := s.svc.Review(ctx, req.GetReviewerId(), req.GetIntentId(), req.GetDecision(), req.GetReason())
+	var in *store.Intent
+	var err error
+	if req.GetAmount() != 0 {
+		if req.GetDecision() != "approved" {
+			return nil, status.Error(codes.InvalidArgument, "an amount goes with an approval only")
+		}
+		in, err = s.svc.ReviewAmount(ctx, req.GetReviewerId(), req.GetIntentId(), req.GetReason(), req.GetAmount())
+	} else {
+		in, err = s.svc.Review(ctx, req.GetReviewerId(), req.GetIntentId(), req.GetDecision(), req.GetReason())
+	}
 	if err != nil {
 		return nil, fail(err)
 	}

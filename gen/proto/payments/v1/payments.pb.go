@@ -782,11 +782,15 @@ func (x *SubmitTXIDRequest) GetTxid() string {
 // amount: FailedPrecondition "this transaction carries an automatic USDT
 // payment's exact amount ...". The reason is at most 500 characters.
 type ReviewManualPaymentRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	IntentId      string                 `protobuf:"bytes,1,opt,name=intent_id,json=intentId,proto3" json:"intent_id,omitempty"`
-	ReviewerId    string                 `protobuf:"bytes,2,opt,name=reviewer_id,json=reviewerId,proto3" json:"reviewer_id,omitempty"`
-	Decision      string                 `protobuf:"bytes,3,opt,name=decision,proto3" json:"decision,omitempty"` // approved | rejected
-	Reason        string                 `protobuf:"bytes,4,opt,name=reason,proto3" json:"reason,omitempty"`
+	state      protoimpl.MessageState `protogen:"open.v1"`
+	IntentId   string                 `protobuf:"bytes,1,opt,name=intent_id,json=intentId,proto3" json:"intent_id,omitempty"`
+	ReviewerId string                 `protobuf:"bytes,2,opt,name=reviewer_id,json=reviewerId,proto3" json:"reviewer_id,omitempty"`
+	Decision   string                 `protobuf:"bytes,3,opt,name=decision,proto3" json:"decision,omitempty"` // approved | rejected
+	Reason     string                 `protobuf:"bytes,4,opt,name=reason,proto3" json:"reason,omitempty"`
+	// Approve only: the amount, in minor units, the reviewer found paid when it is not the amount the customer chose; 0 = the
+	// payment's own amount. Allowed for a wallet top-up (no order) paid by card or the Zarinpal link; InvalidArgument otherwise.
+	// The payment, its ledger credit and payment.succeeded.v1 all carry this amount.
+	Amount        int64 `protobuf:"varint,5,opt,name=amount,proto3" json:"amount,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -847,6 +851,13 @@ func (x *ReviewManualPaymentRequest) GetReason() string {
 		return x.Reason
 	}
 	return ""
+}
+
+func (x *ReviewManualPaymentRequest) GetAmount() int64 {
+	if x != nil {
+		return x.Amount
+	}
+	return 0
 }
 
 type ListPendingReceiptsRequest struct {
@@ -2989,13 +3000,14 @@ const file_payments_v1_payments_proto_rawDesc = "" +
 	"\tintent_id\x18\x01 \x01(\tR\bintentId\x12\x17\n" +
 	"\auser_id\x18\x02 \x01(\tR\x06userId\x12\x18\n" +
 	"\anetwork\x18\x03 \x01(\tR\anetwork\x12\x12\n" +
-	"\x04txid\x18\x04 \x01(\tR\x04txid\"\x8e\x01\n" +
+	"\x04txid\x18\x04 \x01(\tR\x04txid\"\xa6\x01\n" +
 	"\x1aReviewManualPaymentRequest\x12\x1b\n" +
 	"\tintent_id\x18\x01 \x01(\tR\bintentId\x12\x1f\n" +
 	"\vreviewer_id\x18\x02 \x01(\tR\n" +
 	"reviewerId\x12\x1a\n" +
 	"\bdecision\x18\x03 \x01(\tR\bdecision\x12\x16\n" +
-	"\x06reason\x18\x04 \x01(\tR\x06reason\"S\n" +
+	"\x06reason\x18\x04 \x01(\tR\x06reason\x12\x16\n" +
+	"\x06amount\x18\x05 \x01(\x03R\x06amount\"S\n" +
 	"\x1aListPendingReceiptsRequest\x125\n" +
 	"\n" +
 	"pagination\x18\x01 \x01(\v2\x15.common.v1.PaginationR\n" +

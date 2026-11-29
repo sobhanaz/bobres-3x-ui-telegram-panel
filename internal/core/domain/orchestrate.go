@@ -23,6 +23,8 @@ type PaymentsClient interface {
 	SubmitTXID(ctx context.Context, userID, intentID, network, txid string) (status string, err error)
 	ListPending(ctx context.Context, limit int) ([]PendingPayment, error)
 	Review(ctx context.Context, reviewerID, intentID, decision, reason string) (status string, err error)
+	// ReviewAmount approves a wallet top-up for amount (minor units) instead of the amount the customer chose.
+	ReviewAmount(ctx context.Context, reviewerID, intentID, reason string, amount int64) (status string, err error)
 	// ListPayments is the payment history (staff), newest first, with the
 	// number of matches.
 	ListPayments(ctx context.Context, f PaymentFilter, page, size int) ([]PaymentRecord, int64, error)

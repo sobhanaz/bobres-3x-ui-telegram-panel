@@ -204,6 +204,9 @@ func (p *payModel) ListPending(context.Context, int) ([]domain.PendingPayment, e
 func (p *payModel) Review(context.Context, string, string, string, string) (string, error) {
 	return "", errNotUsed
 }
+func (p *payModel) ReviewAmount(context.Context, string, string, string, int64) (string, error) {
+	return "", errNotUsed
+}
 
 // ListPayments is the payment history as the real service answers it: the
 // payments that match every filter given, newest first, a page of them.
