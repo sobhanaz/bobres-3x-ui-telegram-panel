@@ -786,7 +786,7 @@ at `https://<domain>/admin`
 
 ### 🚦 Status
 
-**Latest release: v0.28.0 (2026-11-26)**: you choose which config a customer gets on its own after a purchase (a word of its name, such as
+**Latest release: v0.28.0 (2026-11-29)**: you choose which config a customer gets on its own after a purchase (a word of its name, such as
 Turkey), and a service waiting for its first connection is read from the panel every 2 minutes. v0.27.0 priced the digital accounts of the
 vendor's own store from the live USDT price and one markup percent (a product can keep a price of its own), and kept their list current. v0.26.2 made choosing a config name work
 again when one server is down (a panel the health check finds down is no longer asked). v0.26.1 added a **Check the bot's access** button on every channel button in the

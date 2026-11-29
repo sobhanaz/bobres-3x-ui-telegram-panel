@@ -8,7 +8,7 @@ All notable changes to BOBRES are written here. The format follows
 
 What comes next is in [docs/ROADMAP.md](docs/ROADMAP.md).
 
-## [0.28.0] — 2026-11-26
+## [0.28.0] — 2026-11-29
 
 **You choose which config a customer gets on its own after a purchase, and a service waiting for its first connection starts sooner in BOBRES.** No database migration; the bot, core and the provisioner change (the update does that).
 
