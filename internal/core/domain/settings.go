@@ -207,6 +207,8 @@ var SettingSpecs = []SettingSpec{
 		Help: "broadcast messages sent per second (Telegram allows about 30 in all; replies to customers go first)"},
 	{Key: "payments.manual_card.enabled", Group: "payments", Kind: KindBool, Perm: permGateways, Default: "true",
 		Help: "offer card-to-card payments (they also need the card number)"},
+	{Key: SettingCardReference, Group: "payments", Kind: KindBool, Perm: permGateways, Default: "true",
+		Help: "true = a card-to-card receipt must come with the bank tracking number; false = the receipt screenshot alone is enough (a number the customer writes is still kept)"},
 	{Key: "payments.card_number", Group: "payments", Kind: KindText, Perm: permGateways, MaxLen: 40,
 		Help: "card number shown for card-to-card payments (16 digits, or an IR sheba)"},
 	{Key: "payments.card_holder", Group: "payments", Kind: KindText, Perm: permGateways, MaxLen: 64,

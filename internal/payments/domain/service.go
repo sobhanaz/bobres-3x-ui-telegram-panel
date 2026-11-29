@@ -119,10 +119,12 @@ func validIntent(in *store.Intent) error {
 }
 
 // SubmitReceipt stores a receipt screenshot for any manual payment and moves
-// the intent to confirming for an admin to review. A card transfer also needs
-// the bank's reference number (matched against the bank statement and flagged
-// when it repeats); for a crypto transfer or a Zarinpal link payment the
-// screenshot is the proof and a reference is optional.
+// the intent to confirming for an admin to review. The bank's reference number
+// is kept when there is one (matched against the bank statement and flagged
+// when it repeats). Whether a card transfer must come with it is the store's
+// rule, an owner's switch core checks before it forwards the receipt
+// (payments.manual_card.ask_reference); here a reference is optional for every
+// method and the screenshot is the proof.
 func (s *Service) SubmitReceipt(ctx context.Context, userID, intentID, fileID, reference string) (*store.Intent, error) {
 	fileID, reference = strings.TrimSpace(fileID), strings.TrimSpace(reference)
 	if fileID == "" {
@@ -133,9 +135,6 @@ func (s *Service) SubmitReceipt(ctx context.Context, userID, intentID, fileID, r
 	}
 	return s.submit(ctx, userID, intentID, []string{provider.ManualCard, provider.ManualCrypto, provider.ManualZarinpal},
 		func(in *store.Intent, r *store.Receipt) error {
-			if in.Provider == provider.ManualCard && reference == "" {
-				return invalid("the bank reference number is required for a card transfer")
-			}
 			r.ReceiptFile = &fileID
 			if reference != "" {
 				r.ReferenceNumber = &reference

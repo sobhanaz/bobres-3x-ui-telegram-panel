@@ -24,6 +24,16 @@ const (
 	ManualZarinpal = "manual_zarinpal"
 )
 
+// SettingCardReference is the owner's switch for the bank tracking number of a card-to-card payment. On (the default), the
+// customer sends it with the receipt, in the bot and in the Mini App; off, the receipt screenshot alone is the proof (a
+// number the customer writes anyway is still kept). It does not touch the Zarinpal link or crypto.
+const SettingCardReference = "payments.manual_card.ask_reference"
+
+// CardReferenceRequired says whether a card-to-card receipt must come with the bank tracking number (SettingCardReference).
+func (s *Service) CardReferenceRequired(ctx context.Context) bool {
+	return s.setting(ctx, SettingCardReference) != "false"
+}
+
 // IsManual reports whether provider is a manual payment method.
 func IsManual(provider string) bool {
 	return provider == ManualCard || provider == ManualCrypto || provider == ManualZarinpal

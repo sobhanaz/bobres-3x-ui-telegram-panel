@@ -342,7 +342,7 @@ func gatewayScale(currency string) int {
 // USDT address of an automatic payment, and what a manual payment says (the
 // card, the addresses, the link, the payment reference), as in the bot.
 var miniIntentDetails = []string{"pay_address", "network", "memo", "expires_at", "reference",
-	"card_number", "card_holder", "usdt_trc20", "usdt_erc20", "zarinpal_link"}
+	"card_number", "card_holder", "usdt_trc20", "usdt_erc20", "zarinpal_link", "reference_optional"}
 
 func miniIntentBody(res *domain.IntentResult) map[string]any {
 	details := map[string]string{}

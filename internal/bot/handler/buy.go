@@ -533,7 +533,11 @@ func (h *Handler) instructions(r *req, in *corev1.PaymentIntentRef) (string, boo
 		if d["card_number"] == "" {
 			return "", false
 		}
-		return r.t("pay.card", "amount", r.money(amount, cur), "card", esc(d["card_number"]),
+		key := "pay.card"
+		if !h.cardReferenceAsked() { // the owner takes the screenshot alone: no tracking number to write
+			key = "pay.card_photo"
+		}
+		return r.t(key, "amount", r.money(amount, cur), "card", esc(d["card_number"]),
 			"holder", esc(d["card_holder"]), "ref", esc(d["reference"])), true
 	case "manual_crypto":
 		var addrs []string
@@ -567,6 +571,18 @@ func (h *Handler) instructions(r *req, in *corev1.PaymentIntentRef) (string, boo
 
 var txidRe = regexp.MustCompile(`^(0x)?[0-9a-fA-F]{64}$`)
 
+// cardReferenceAsked says whether a card-to-card receipt must come with the bank tracking number: the owner's switch
+// payments.manual_card.ask_reference, on unless set to false (core's SettingCardReference).
+func (h *Handler) cardReferenceAsked() bool {
+	return h.set.Bool("payments.manual_card.ask_reference", true)
+}
+
+// referenceAsked says whether the receipt of a payment by provider must come with a bank reference: a card-to-card one
+// while the switch is on, and the Zarinpal link always (the switch is for the card only).
+func (h *Handler) referenceAsked(provider string) bool {
+	return provider != "manual_card" || h.cardReferenceAsked()
+}
+
 // onProof collects a receipt photo (+ bank reference) or a TXID.
 func (h *Handler) onProof(r *req, st state.State) {
 	intent := st.Get("intent")
@@ -578,7 +594,7 @@ func (h *Handler) onProof(r *req, st state.State) {
 			return
 		}
 		ref := strings.TrimSpace(r.msg.Caption)
-		if ref == "" {
+		if ref == "" && h.referenceAsked(st.Get("provider")) {
 			next := map[string]string{"file": file}
 			for k, v := range st.Data {
 				next[k] = v

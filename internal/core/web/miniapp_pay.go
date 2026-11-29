@@ -576,7 +576,7 @@ func (s *Server) miniReceiptProof(w http.ResponseWriter, r *http.Request, gi *do
 		return none, false
 	}
 	// A card transfer is matched against the bank statement by this number.
-	if gi.Provider == domain.ManualCard && reference == "" {
+	if gi.Provider == domain.ManualCard && reference == "" && s.cfg.Domain.CardReferenceRequired(ctx) {
 		writeError(w, http.StatusBadRequest, "reference_required", "the bank reference number is required for a card transfer")
 		return none, false
 	}

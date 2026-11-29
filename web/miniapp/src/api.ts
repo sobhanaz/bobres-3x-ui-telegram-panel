@@ -186,6 +186,8 @@ export interface Intent {
     usdt_trc20?: string
     usdt_erc20?: string
     zarinpal_link?: string
+    /** a card payment: "true" when the owner takes the receipt without the bank tracking number */
+    reference_optional?: string
   }
   /** Telegram Stars: the invoice to open, and its price in Stars */
   invoice_url?: string

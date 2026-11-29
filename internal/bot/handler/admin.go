@@ -374,6 +374,9 @@ func (h *Handler) showPaymentCard(r *req, intentID string) {
 // when there is one) with kb under it.
 func (h *Handler) sendPaymentCard(r *req, p *corev1.PendingPayment, kb *tg.Keyboard) {
 	method, proof := r.t("admin.method_card"), r.t("admin.proof_card", "ref", esc(p.GetReferenceNumber()))
+	if p.GetProvider() == "manual_card" && p.GetReferenceNumber() == "" { // sent without a tracking number: the screenshot is the proof
+		proof = r.t("admin.proof_screenshot")
+	}
 	switch {
 	case p.GetProvider() == "manual_crypto" && p.GetTxid() != "":
 		method = r.t("admin.method_crypto")
