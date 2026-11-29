@@ -33,7 +33,7 @@ func TestReviewPaymentAmountRules(t *testing.T) {
 		{"topup-card", 0, ErrInvalid},
 		{"topup-card", -1, ErrInvalid},
 		{"topup-card", maxTopupMinor + 1, ErrInvalid},
-		{"order-card", 150_000, ErrInvalid},    // an order keeps its price
+		{"order-card", 150_000, ErrInvalid},      // an order keeps its price
 		{"topup-crypto", 30_000_000, ErrInvalid}, // USDT: no other amount
 		{"topup-waiting", 150_000, ErrInvalid},   // no proof yet
 		{"topup-done", 150_000, ErrInvalid},      // decided already
