@@ -62,6 +62,7 @@ const (
 // What a delivered service brings with it besides its subscription link and QR code (the bot's notifier reads these): one direct config, then
 // the tutorial video (a channel's post the bot copies) and a tutorial of the Tutorials section.
 const (
+	SettingDeliveryOneMessage  = "delivery.one_message"
 	SettingDeliveryBundle      = "delivery.bundle"
 	SettingDeliveryBundleTrial = "delivery.bundle_trial"
 	SettingDeliveryConfigMatch = "delivery.config_match"
@@ -142,6 +143,8 @@ var SettingSpecs = []SettingSpec{
 	{Key: channelcards.Setting, Group: "channels", Kind: KindList, Perm: permSettings, MaxBytes: channelCardsMaxBytes,
 		Help: "channel buttons in the bot's menu, under Buy and Free trial, at most 6: each has a text by language, the link of the post of the channel that the bot copies into the chat when the button is tapped (in Telegram: open the post, Copy Link: https://t.me/<channel>/<number>) and, for a private channel, the channel's invite link (https://t.me/+…); under the copy a View channel button opens the channel. Add the bot to each channel as an administrator: Telegram lets a bot copy only a post it can read, and nothing from a channel with Restrict saving content on. For example [{\"label\":{\"fa\":\"کانال نظرات\",\"en\":\"Reviews\"},\"post\":\"https://t.me/mychannel/2\"}]"},
 	// What a delivered service brings with it besides its subscription link and QR code (the bot's notifier sends it).
+	{Key: SettingDeliveryOneMessage, Group: "delivery", Kind: KindBool, Perm: permSettings, Default: "true",
+		Help: "true = a new service is delivered in one message: the QR code with the service's details (plan, traffic, expiry), the direct config and the subscription link under it, and the buttons; when the config does not fit under the QR code it follows as its own message; false = the classic layout: the ready message with the link, then the QR code, then the direct config, each on its own"},
 	{Key: SettingDeliveryBundle, Group: "delivery", Kind: KindBool, Perm: permSettings, Default: "true",
 		Help: "true = when a new service is delivered the bot also sends one direct config (the first of the service's configs, or the one picked by the config words below), then the tutorial video and the tutorial named below; renewals and services bought by resellers get none of it; false = only the subscription link and QR code"},
 	{Key: SettingDeliveryBundleTrial, Group: "delivery", Kind: KindBool, Perm: permSettings, Default: "true",

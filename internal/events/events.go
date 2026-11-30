@@ -310,6 +310,9 @@ type SubscriptionProvisionedEvent struct {
 	// tutorial after the link of a service bought by a customer, and of a free test while the store wants it, never to a reseller.
 	Trial    bool `json:"trial,omitempty"`
 	Reseller bool `json:"reseller,omitempty"`
+	// PlanNames are the names of the plan the service was bought with (language -> name), for the details in the ready message. Empty from
+	// an event of an older core: the message leaves the plan line out.
+	PlanNames map[string]string `json:"plan_names,omitempty"`
 }
 
 // RewardCodeIssuedEvent: the buyer of a plan that gives a reward got a discount code, bound to them, one use, for any plan. It is a percent

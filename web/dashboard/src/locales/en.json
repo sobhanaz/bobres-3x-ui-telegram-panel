@@ -2277,6 +2277,10 @@
         }
       },
       "delivery": {
+        "one_message": {
+          "label": "Deliver a new service in one message",
+          "help": "The bot sends the QR code with the service's details, the direct config and the subscription link under it, all in one message. If the config does not fit under the QR code, it follows as its own message. Turned off, the ready message, the QR code and the direct config go out one by one, as before."
+        },
         "bundle": {
           "label": "Send a direct config, a video and a tutorial",
           "help": "After a new service is delivered, the bot also sends one direct config, then the tutorial video, then the tutorial. Turned off, only the service itself is sent."

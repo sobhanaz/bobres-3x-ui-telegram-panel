@@ -2277,6 +2277,10 @@
         }
       },
       "delivery": {
+        "one_message": {
+          "label": "Yeni hizmeti tek mesajda teslim et",
+          "help": "Bot, QR kodunu hizmetin ayrıntıları, doğrudan yapılandırma ve altında abonelik bağlantısıyla birlikte tek mesajda gönderir. Yapılandırma QR kodunun altına sığmazsa ayrı bir mesaj olarak gelir. Kapatılırsa hazır mesajı, QR kodu ve doğrudan yapılandırma eskisi gibi tek tek gönderilir."
+        },
         "bundle": {
           "label": "Doğrudan yapılandırma, video ve eğitim gönder",
           "help": "Yeni bir hizmet teslim edildikten sonra bot ayrıca bir doğrudan yapılandırma, ardından eğitim videosunu, ardından eğitimi gönderir. Kapatılırsa yalnızca hizmetin kendisi gönderilir."

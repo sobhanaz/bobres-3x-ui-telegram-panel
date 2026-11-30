@@ -8,6 +8,12 @@ All notable changes to BOBRES are written here. The format follows
 
 What comes next is in [docs/ROADMAP.md](docs/ROADMAP.md).
 
+### Updating
+- No database migration. A new setting, `delivery.one_message`, is **on by default**: every new service is delivered in the new one-message layout once the bot and core are updated (core adds the plan's name to the purchase event, so update them together with `bobres update`). Switch it off to keep the old layout.
+
+### Added
+- **A new service is delivered in one message, like the other stores' bots.** The QR code comes as a photo, and under it the service's details (its short id, the plan, traffic, expiry), the connection config and the subscription link, with the My services and Open page buttons. The config is the one the **Which config to send on its own** words pick (`delivery.config_match`, for example `turkey` for the customer's own client on the `turkey-tcp-tls` inbound), from the customer's own subscription. A config that does not fit under the photo (Telegram takes 1024 characters there) follows as its own message, and the old layout (ready message, QR code, config) is used when the QR code is missing, Telegram refuses the photo, or the owner switches **Settings > After a purchase > Deliver a new service in one message** off. docs/03-bot-ux.md, "What a delivered service brings".
+
 ## [0.28.0] — 2026-11-29
 
 **You choose which config a customer gets on its own after a purchase, and a service waiting for its first connection starts sooner in BOBRES.** No database migration; the bot, core and the provisioner change (the update does that).
