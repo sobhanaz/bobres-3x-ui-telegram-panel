@@ -689,9 +689,10 @@ func TestCardPurchaseReviewedByAdminAndDelivered(t *testing.T) {
 	buyer.eventuallySees("Payment confirmed")
 	buyer.eventuallySees("Your service is ready")
 	buyer.sees(testenv.SubBase)
-	w.eventually("the QR code", func() bool {
+	w.eventually("the QR code with the delivery under it", func() bool { // one message: the photo's caption has the details, the config and the link
 		for _, m := range w.tg.all(201) {
-			if m.photo && strings.Contains(m.text, "Scan this QR code") {
+			if m.photo && strings.Contains(m.text, "Your service is ready") && strings.Contains(m.text, testenv.SubBase) &&
+				strings.Contains(m.text, "Connection config") {
 				return true
 			}
 		}
