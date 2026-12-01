@@ -8,9 +8,12 @@ All notable changes to BOBRES are written here. The format follows
 
 What comes next is in [docs/ROADMAP.md](docs/ROADMAP.md).
 
+## [0.29.0] — 2026-12-01
+
+**A new service is delivered in one message, the bank tracking number of a card payment is optional, a wallet top-up can be approved for another amount, and the bot's bottom menu can be minimized.** No database migration; the bot, core, the payments service and the dashboard change (the update does that).
+
 ### Updating
-- No database migration. A new setting, `payments.manual_card.ask_reference`, is on by default, so card payments ask for the bank tracking number as before until you turn it off. The proto gains `ReviewManualPaymentRequest.amount` (core and payments), so core and the payments service update together (`bobres update` does that). Customers' bottom menus are sent again once, at their next message.
-- No database migration. A new setting, `delivery.one_message`, is **on by default**: every new service is delivered in the new one-message layout once the bot and core are updated (core adds the plan's name to the purchase event, so update them together with `bobres update`). Switch it off to keep the old layout.
+- No database migration. Two new settings are **on by default**: `payments.manual_card.ask_reference` (card payments ask for the bank tracking number as before until you turn it off) and `delivery.one_message` (every new service is delivered in the new one-message layout once the bot and core are updated; switch it off to keep the old layout). The proto gains `ReviewManualPaymentRequest.amount` (core and payments) and the purchase event gains `plan_names`, so core, the payments service and the bot update together (`bobres update` does that). Customers' bottom menus are sent again once, at their next message.
 
 ### Added
 - **The bank tracking number of a card-to-card payment can be turned off.** **Settings > Payments > Ask for the bank tracking number** (`payments.manual_card.ask_reference`, on by default). Off, the receipt screenshot alone is the proof, in the bot and in the Mini App: the payment screen stops asking for the number, a number the customer writes anyway is kept, and the review card says "Screenshot attached". The Zarinpal link keeps asking for it, and crypto is unchanged. The rule that a card receipt needs the number moved from the payments service to core, which knows the switch. Without the number there is no "seen before" warning: the owner checks the screenshot by eye.
