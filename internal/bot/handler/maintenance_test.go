@@ -399,6 +399,7 @@ func gatedCases() []gatedCase {
 		sceneCase(sceneAdminFind, nil, "", "a search", textIn("@mallory")),
 		sceneCase(sceneAdminAdjust, nil, "", "an adjustment", textIn("1000 gift")),
 		sceneCase(sceneAdminReason, nil, "", "a reason", textIn("bad receipt")),
+		sceneCase(sceneAdminAmount, map[string]string{"intent": "x", "chosen": "100000", "currency": "IRT"}, "", "an amount received", textIn("250000")),
 		sceneCase(sceneAdminInput, map[string]string{"_w": "plan", "_i": "0"}, "", "a wizard's answer", textIn("150000")),
 		sceneCase(sceneResellerLabel, map[string]string{"co": "n1"}, "reseller", "a name", textIn("Ali")),
 		sceneCase(sceneResellerFind, nil, "reseller", "a search", textIn("Ali")),

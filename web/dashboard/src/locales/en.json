@@ -2025,6 +2025,12 @@
           "label": "Card holder",
           "help": "Shown next to the card number so customers know they pay the right person."
         },
+        "manual_card": {
+          "ask_reference": {
+            "label": "Ask for the bank tracking number",
+            "help": "On: a card-to-card receipt must come with the bank's tracking number. Off: the receipt screenshot alone is enough (a number the customer writes is still kept). Applies in the bot and the Mini App; Zarinpal-link payments still ask for it."
+          }
+        },
         "usdt_trc20": {
           "label": "USDT address (TRC20)",
           "help": "Your Tron wallet address for USDT payments; it starts with T. Empty means this network is not offered."

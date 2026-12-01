@@ -314,6 +314,27 @@ describe('ManualPay: USDT', () => {
     m.unmount()
   })
 
+  it('takes a card receipt with no bank number when the owner does not ask for it', async () => {
+    const calls = signedIn(() => ({ intent_id: 'i1', status: 'confirming' }))
+    const m = mount(ManualPay, props(card({ details: { card_number: '6037-9911-2222-3333', card_holder: 'Ali Rezaei', reference: 'AB12CD34', reference_optional: 'true' } })), [])
+    await settle(5)
+    expect(m.text()).toContain('(optional)') // the number is only offered
+    await chooseFile(m.el, png())
+    expect(m.button('Send the receipt').disabled).toBe(false) // the screenshot alone is enough
+    await m.click('Send the receipt')
+    await settle(30)
+    expect(calls).toHaveLength(1)
+    expect((calls[0].init.body as FormData).get('reference')).toBeNull()
+    m.unmount()
+
+    // The payment link still needs the number, whatever the card's switch says.
+    const link = mount(ManualPay, props(card({ provider: 'manual_zarinpal', details: { zarinpal_link: 'https://zarinp.al/shop', reference: 'AB12CD34', reference_optional: 'true' } })), [])
+    await settle(5)
+    await chooseFile(link.el, png())
+    expect(link.button('Send the receipt').disabled).toBe(true)
+    link.unmount()
+  })
+
   it('takes a screenshot with no bank number, or a transaction hash', async () => {
     const calls = signedIn(() => ({ intent_id: 'i1', status: 'confirming' }))
     const m = mount(ManualPay, props(crypto()), [])

@@ -493,7 +493,7 @@ export interface Method {
 }
 
 export const methods: Method[] = [
-  { key: 'manual_card', toggle: 'payments.manual_card.enabled', fields: ['payments.card_number', 'payments.card_holder'], needs: ['payments.card_number'] },
+  { key: 'manual_card', toggle: 'payments.manual_card.enabled', fields: ['payments.card_number', 'payments.card_holder', 'payments.manual_card.ask_reference'], needs: ['payments.card_number'] },
   {
     key: 'manual_crypto',
     toggle: 'payments.manual_crypto.enabled',

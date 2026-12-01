@@ -33,13 +33,14 @@ func TestScreenshotReceiptsForEveryManualMethod(t *testing.T) {
 		t.Fatalf("Zarinpal link screenshot: %+v %v", got, err)
 	}
 
-	// A card transfer still needs the bank reference number.
+	// A card transfer's bank reference is kept when there is one; whether it must come is core's rule (the owner's switch),
+	// so a card screenshot alone is taken here. A receipt always needs its screenshot.
 	cd, _ := svc.CreateIntent(ctx, &store.Intent{UserID: uid, Provider: provider.ManualCard, Amount: 150_000, Currency: "IRT", IdempotencyKey: "sc-card"})
-	if _, err := svc.SubmitReceipt(ctx, uid, cd.ID, "photo-card", ""); !errors.Is(err, ErrInvalid) {
-		t.Fatalf("card receipt without a reference: %v", err)
-	}
 	if _, err := svc.SubmitReceipt(ctx, uid, cd.ID, "", "REF1"); !errors.Is(err, ErrInvalid) {
 		t.Fatalf("receipt without a screenshot: %v", err)
+	}
+	if got, err := svc.SubmitReceipt(ctx, uid, cd.ID, "photo-card", ""); err != nil || got.Status != "confirming" {
+		t.Fatalf("card receipt without a reference: %+v %v", got, err)
 	}
 
 	// Approving a Zarinpal-link receipt pays like a card transfer.

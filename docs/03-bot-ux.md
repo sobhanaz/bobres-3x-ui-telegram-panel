@@ -6,7 +6,7 @@ avoid mixing raw English inside RTL lines; use consistent numerals; test long-li
 ## Principles
 - One primary action per screen; max 2 taps to the common goals.
 - Inline keyboards edit the same message (no chat spam). Always a Back and a Home button.
-- A bottom menu (a persistent reply keyboard) holds the main actions: **Buy** and **Free trial** first, each on a
+- A bottom menu (a reply keyboard that is not persistent: on a phone the customer minimizes it to see the whole chat, and the keyboard icon in the message box opens it again) holds the main actions: **Buy** and **Free trial** first, each on a
   row of its own, then Store (while the Mini App is on), the owner's own Digital accounts and BOBRES licenses side
   by side (each while it is on), then, two to a row in this order and each while it is on: Bulk purchase, My
   services, Wallet, Support, Tutorials, Invite friends (only when referrals are on; resellers get the Reseller panel
@@ -283,7 +283,7 @@ expired or not a code: one message for all) leaves the question open; five wrong
 hour ("try again in N minutes"). A code used up, or one the customer already used as often as allowed, says so. Core holds
 every rule and counts; the bot keeps no copy of a code and never logs it. The join-channel, maintenance and ban gates apply as
 everywhere; resellers may redeem. The message is the request's idempotency key, so a repeated update credits once.
-**Manual payment:** show card / Zarinpal link / address + amount + unique reference -> user sends a screenshot of the payment (photo or image file; card transfers also need the bank reference number, crypto may send the TXID instead) -> every owner gets an alert whose Review button opens that payment (a staff member's card: the receipt and approve/reject) -> result to user.
+**Manual payment:** show card / Zarinpal link / address + amount + unique reference -> user sends a screenshot of the payment (photo or image file; card transfers also need the bank reference number unless the owner turned that off, **Settings > Payments > Ask for the bank tracking number** (`payments.manual_card.ask_reference`, on by default): off, the screenshot alone is the proof in the bot and in the Mini App, a number written in the caption is still kept, the payment screen stops asking for it and the review card says "Screenshot attached" (the Zarinpal link keeps asking; crypto may send the TXID instead) -> every owner gets an alert whose Review button opens that payment (a staff member's card: the receipt and approve/reject) -> result to user.
 **A receipt sent late** (`internal/bot/handler/latereceipt.go`): the step that waits for the receipt lasts 30 minutes (a pending step's life), and a bank transfer often takes longer, or the customer taps something else meanwhile. A picture that comes when no step waits for it is not dropped: the bot lists the customer's own manual payments that still wait for their proof (core `ListMyPendingPayments`, the Mini App's list: newest first, at most 5, only methods the store still takes and orders still unpaid), one button each, "👛 Top-up · 100,000 Toman · 1A2B3C4D" or "🛒 Purchase · ..." with the reference the payment screen showed (`rcp:<payment id>`). A tap sends the picture as that payment's receipt, exactly as the step would have (the caption is the bank reference; without one it is asked for; a crypto screenshot needs none). Another picture, or a typed reference, before the tap replaces the kept one. With no payment waiting, the answer says how to pay by card, with ➕ Top up and Support buttons. A button for a payment that no longer waits says so and sends nothing. Maintenance and the required channel let it through as the proof of a payment under way; with nothing waiting they answer as they do for anything else.
 **Trial:** one tap -> service created (small quota/time) -> delivery message.
 **Service detail:** status, expiry, used/total (progress bar), online?, subscription link, QR, reset link, renew. An "Open page" button (a URL button, `?l=<language>`) opens the branded page `/sub/<token>` while core has a public URL and the page is on ([15-subscription-page.md](15-subscription-page.md)).
@@ -405,6 +405,11 @@ settings and servers | undelivered orders (N) and not on the panel (N), each whi
 methods and staff | dashboard link | home.
 - **Payments to review:** a list, oldest first, eight to a page: each payment is a button (who paid, how much, when; a
   warning sign when the bank reference was seen before) that opens its card with the receipt or TXID and Approve / Reject.
+  The card of a **wallet top-up** paid by card or the Zarinpal link has a third button, **Approve another amount** (`adm:oa:<payment id>`),
+  for a customer who paid a different sum than the one chosen: the reviewer types the amount received (Toman, digits), the bot shows
+  "Add X to the wallet of Y? They chose Z" with a confirm button (`adm:oc:`, nothing moves before it), and the wallet gets exactly that amount;
+  a reseller's debt goes down by it. Core checks the payment is a top-up (no order, so a plan keeps its price) still waiting for review, and the
+  audit log keeps both amounts (`amount_chosen`, `amount_credited`). `ReviewManualPaymentRequest.amount` carries it (core and payments).
   Every owner and admin sees the same list and the same alerts; a payment one of them decides leaves everyone's list, and
   an alert tapped later says who decided it and when ("Already approved by @name"). A payment is settled once, whoever
   taps first (core's review is atomic). The dashboard's receipt queue is the same queue.

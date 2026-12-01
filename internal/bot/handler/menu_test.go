@@ -53,11 +53,11 @@ var menuStyles = map[string]string{
 var applyRow = []string{"btn.reseller_apply"}
 
 // hasMenu checks the user's bottom menu: rows of text keys in lang, colored
-// as menuStyles says, persistent and resized, with the hint.
+// as menuStyles says, resized (not persistent: the customer can minimize it), with the hint.
 func (p *person) hasMenu(lang string, rows ...[]string) {
 	p.w.t.Helper()
 	cat := p.w.h.cat
-	want := &tg.Menu{IsPersistent: true, Resize: true, Placeholder: cat.T(lang, "menu.placeholder")}
+	want := &tg.Menu{Resize: true, Placeholder: cat.T(lang, "menu.placeholder")}
 	for _, keys := range rows {
 		var row []tg.MenuButton
 		for _, k := range keys {
@@ -742,7 +742,7 @@ func TestBottomMenuHasTheStoreItemWhileTheMiniAppIsOn(t *testing.T) {
 	}
 	rest := *got
 	rest.Keyboard = slices.Concat(got.Keyboard[:2], got.Keyboard[3:])
-	want := &tg.Menu{IsPersistent: true, Resize: true, Placeholder: cat.T("en", "menu.placeholder")}
+	want := &tg.Menu{Resize: true, Placeholder: cat.T("en", "menu.placeholder")}
 	for _, keys := range menuRows([]string{"btn.language"}, applyRow) {
 		var row []tg.MenuButton
 		for _, k := range keys {
@@ -817,5 +817,38 @@ func TestHomeOpensTheMiniAppWhileItIsOn(t *testing.T) {
 	third := u.last().kb.InlineKeyboard[2]
 	if len(third) != 1 || third[0].WebApp == nil || third[0].WebApp.URL != app || third[0].Text != w.h.cat.T("en", "btn.store") {
 		t.Fatalf("the home screen's third row: %+v", u.last().kb.InlineKeyboard)
+	}
+}
+
+// The bottom menu is not persistent: on a phone the customer can minimize it and see the whole chat (the keyboard icon in
+// the message box opens it again). A customer who still has the old, persistent menu is sent the new one at their next
+// message, once.
+func TestBottomMenuCanBeMinimized(t *testing.T) {
+	w := newWorld(t)
+	setupStore(t, w)
+	u := w.customer(5501, "minimize")
+	m := u.lastMenu()
+	raw, err := json.Marshal(m)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if m.IsPersistent || strings.Contains(string(raw), "is_persistent") || !m.Resize {
+		t.Fatalf("the menu must be resized and not persistent: %s", raw)
+	}
+
+	// What the bot remembered for this customer was the persistent menu: they get the new one before the answer.
+	old := *m
+	old.IsPersistent = true
+	if err := w.h.state.SaveMenu(context.Background(), u.id, state.SentMenu{Sig: fingerprint(&old)}); err != nil {
+		t.Fatal(err)
+	}
+	n := len(u.menus())
+	u.press("wallet")
+	if got := u.menus(); len(got) != n+1 || got[len(got)-1].menu.IsPersistent {
+		t.Fatalf("the customer with the old menu was not sent the new one: %d menus, was %d", len(got), n)
+	}
+	u.press("home")
+	if got := len(u.menus()); got != n+1 {
+		t.Fatalf("the menu was sent again with nothing changed: %d menus", got)
 	}
 }

@@ -257,6 +257,7 @@ var buttonStyles = map[string]string{
 	"btn.pay_ton":           "success",
 	"btn.open_payment":      "success",
 	"btn.approve":           "success",
+	"btn.approve_amount":    "primary",
 	"btn.adm_unban":         "success",
 	"btn.adm_confirm":       "success",
 	"btn.adm_enable":        "success",

@@ -51,6 +51,12 @@ func (p *fakePay) Review(_ context.Context, reviewer, intent, decision, reason s
 	}
 	return "failed", nil
 }
+func (p *fakePay) ReviewAmount(_ context.Context, reviewer, intent, reason string, amount int64) (string, error) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.reviews = append(p.reviews, fmt.Sprintf("%s|%s|approved|%s|%d", reviewer, intent, reason, amount))
+	return "succeeded", nil
+}
 func (p *fakePay) ListPayments(_ context.Context, f domain.PaymentFilter, _, _ int) ([]domain.PaymentRecord, int64, error) {
 	var out []domain.PaymentRecord
 	for _, r := range p.history {

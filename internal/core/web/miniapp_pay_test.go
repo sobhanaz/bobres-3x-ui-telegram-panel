@@ -169,9 +169,6 @@ func (p *payModel) SubmitReceipt(_ context.Context, userID, id, file, reference 
 	if err != nil {
 		return "", err
 	}
-	if in.Provider == domain.ManualCard && strings.TrimSpace(reference) == "" {
-		return "", fmt.Errorf("payments.SubmitReceipt: %w", status.Error(codes.InvalidArgument, "the bank reference number is required for a card transfer"))
-	}
 	in.receipt, in.reference, in.Status = file, strings.TrimSpace(reference), "confirming"
 	return in.Status, nil
 }
@@ -205,6 +202,9 @@ func (p *payModel) ListPending(context.Context, int) ([]domain.PendingPayment, e
 	return nil, errNotUsed
 }
 func (p *payModel) Review(context.Context, string, string, string, string) (string, error) {
+	return "", errNotUsed
+}
+func (p *payModel) ReviewAmount(context.Context, string, string, string, int64) (string, error) {
 	return "", errNotUsed
 }
 
@@ -971,6 +971,47 @@ func TestMiniAppReceiptReference(t *testing.T) {
 	if in := p.model.intent(crypto); in.receipt == "" || in.txid != "" || in.reference != "" {
 		t.Errorf("crypto proof: %+v", in)
 	}
+}
+
+// With the owner's switch payments.manual_card.ask_reference off, a card receipt needs only the screenshot: the payment says
+// the number is optional (details.reference_optional), the proof is taken without one and a number written anyway is kept.
+// The Zarinpal link is not touched, and no other method says the number is optional.
+func TestMiniAppCardReceiptWithoutReferenceWhenSwitchedOff(t *testing.T) {
+	p := newPayFix(t)
+	p.loosen()
+	plan := p.plan("Gold", 30, 50<<30, 150_000)
+	tok := p.signIn("tg:82:noa:en")
+	img := pngReceipt(t, 40, 30)
+
+	// On (the default): nothing says the number is optional, and a card receipt without it is refused.
+	card, res := p.payOK(tok, p.buy(tok, plan, "optref00001"), "manual_card")
+	if d, _ := res["details"].(map[string]any); d["reference_optional"] != nil {
+		t.Fatalf("the switch is on, yet the payment says the number is optional: %v", d)
+	}
+	if code, out := p.receipt(tok, card, "", img); code != 400 || out["error"] != "reference_required" {
+		t.Fatalf("switch on, no number: %d %v", code, out)
+	}
+
+	p.setting(domain.SettingCardReference, "false")
+	card2, res := p.payOK(tok, p.buy(tok, plan, "optref00002"), "manual_card")
+	if d, _ := res["details"].(map[string]any); d["reference_optional"] != "true" {
+		t.Fatalf("the switch is off, the payment does not say so: %v", d)
+	}
+	if code, out := p.receipt(tok, card2, "", img); code != 200 {
+		t.Fatalf("switch off, no number: %d %v", code, out)
+	}
+	if in := p.model.intent(card2); in.receipt == "" || in.reference != "" || in.Status != "confirming" {
+		t.Errorf("the proof without a number: %+v", in)
+	}
+	card3, _ := p.payOK(tok, p.buy(tok, plan, "optref00003"), "manual_card")
+	if code, out := p.receipt(tok, card3, "BANK-77", img); code != 200 || p.model.intent(card3).reference != "BANK-77" {
+		t.Errorf("a number written anyway: %d %v %+v", code, out, p.model.intent(card3))
+	}
+	link, res := p.payOK(tok, p.buy(tok, plan, "optref00004"), "manual_zarinpal")
+	if d, _ := res["details"].(map[string]any); d["reference_optional"] != nil {
+		t.Errorf("the Zarinpal link says the number is optional: %v", d)
+	}
+	_ = link
 }
 
 func TestMiniAppReceiptUploadChecks(t *testing.T) {

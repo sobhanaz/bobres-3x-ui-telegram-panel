@@ -9,6 +9,8 @@ import (
 	corev1 "github.com/sobhanaz/bobres-3x-ui-telegram-panel/gen/proto/core/v1"
 	"github.com/sobhanaz/bobres-3x-ui-telegram-panel/internal/core/domain"
 	"github.com/sobhanaz/bobres-3x-ui-telegram-panel/internal/core/store"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 )
 
 // AdminGetStats returns the admin panel figures.
@@ -94,7 +96,16 @@ func (s *Server) ReviewManualPayment(ctx context.Context, req *corev1.ReviewManu
 	if err := s.needPayments(); err != nil {
 		return nil, err
 	}
-	st, err := s.dom.AdminReviewPayment(ctx, req.GetActorTelegramId(), s.pay, req.GetIntentId(), req.GetDecision(), req.GetReason())
+	var st string
+	var err error
+	if req.GetAmount() != 0 {
+		if req.GetDecision() != "approved" {
+			return nil, status.Error(codes.InvalidArgument, "an amount goes with an approval only")
+		}
+		st, err = s.dom.AdminReviewPaymentAmount(ctx, req.GetActorTelegramId(), s.pay, req.GetIntentId(), req.GetReason(), req.GetAmount())
+	} else {
+		st, err = s.dom.AdminReviewPayment(ctx, req.GetActorTelegramId(), s.pay, req.GetIntentId(), req.GetDecision(), req.GetReason())
+	}
 	if err != nil {
 		return nil, fail(err)
 	}
