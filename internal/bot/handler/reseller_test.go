@@ -251,7 +251,7 @@ func TestResellerBuysForACustomerOnCredit(t *testing.T) {
 	if err != nil || o.Amount != 120_000 {
 		t.Fatalf("order: %+v %v", o, err)
 	}
-	rs.sees("🏷 <b>Ali&#39;s &lt;phone&gt; 2</b>\n🎉 <b>Your service is ready!</b>")
+	rs.sees("🏷 <b>Ali&#39;s &lt;phone&gt; 2</b>\n✅ <b>Your service is ready!</b>")
 
 	// The older checkout, past the limit: what can still be spent, a way
 	// back to the panel, and the other payment methods.

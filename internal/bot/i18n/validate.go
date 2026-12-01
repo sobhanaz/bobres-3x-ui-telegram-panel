@@ -160,6 +160,9 @@ func (ps *problems) controlChars(value string) {
 // text without tags.
 const MaxMessage = 4096
 
+// MaxCaption is the longest caption of a photo Telegram takes, counted the same way.
+const MaxCaption = 1024
+
 // MaxLabel is the longest button label allowed.
 const MaxLabel = 64
 

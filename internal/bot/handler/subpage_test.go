@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"strings"
 	"testing"
 
@@ -144,7 +145,9 @@ func provisioned(t *testing.T) eventbus.Message {
 }
 
 // The "service ready" message carries an Open page button when core names a
-// page, and still goes out, without it, when core has none or cannot say.
+// page, and still goes out, without it, when core has none or cannot say. It
+// is the one message (the QR code with the delivery under it) or, when the
+// owner switched that off or there is no QR code, the ready text and then the QR code.
 func TestServiceReadyMessageHasThePageButton(t *testing.T) {
 	const page = "https://shop.example.com/sub/0123456789abcdef0123456789abcdef"
 	cases := []struct {
@@ -157,33 +160,49 @@ func TestServiceReadyMessageHasThePageButton(t *testing.T) {
 		{"no page", linksCore{links: &corev1.SubscriptionLinks{QrPng: []byte("png")}}, "", true},
 		{"core fails", linksCore{err: errors.New("down")}, "", false},
 	}
-	for _, c := range cases {
-		t.Run(c.name, func(t *testing.T) {
-			w := newWorld(t)
-			c.core.CoreServiceClient = w.stack.Core
-			n := notify.New(c.core, w.tg, w.h.cat, w.h.Settings(), []int64{ownerID}, nil)
-			if err := n.Handle(context.Background(), provisioned(t)); err != nil {
-				t.Fatal(err)
-			}
-			var ready *msg
-			var qr bool
-			for _, m := range w.tg.all(731) {
-				if m.photo {
-					qr = true
-				} else if strings.Contains(m.text, "https://sub.example.com/x") {
-					ready = m
+	for _, oneMessage := range []bool{true, false} {
+		for _, c := range cases {
+			t.Run(fmt.Sprintf("%s, one message %v", c.name, oneMessage), func(t *testing.T) {
+				w := newWorld(t)
+				c.core.CoreServiceClient = w.stack.Core
+				if !oneMessage {
+					setupStore(t, w) // the owner, who may change a setting
+					w.setInCore("delivery.one_message", "false")
+					w.reloadSettings()
 				}
-			}
-			if ready == nil {
-				t.Fatalf("no ready message: %+v", w.tg.all(731))
-			}
-			got := urlButtons(ready)
-			if c.wantU == "" && len(got) != 0 || c.wantU != "" && (len(got) != 1 || got[0].URL != c.wantU) {
-				t.Fatalf("page buttons: %+v, want %q", got, c.wantU)
-			}
-			if qr != c.photo {
-				t.Fatalf("QR sent: %v, want %v", qr, c.photo)
-			}
-		})
+				n := notify.New(c.core, w.tg, w.h.cat, w.h.Settings(), []int64{ownerID}, nil)
+				if err := n.Handle(context.Background(), provisioned(t)); err != nil {
+					t.Fatal(err)
+				}
+				var ready *msg
+				var qr bool
+				for _, m := range w.tg.all(731) {
+					if m.photo {
+						qr = true
+					}
+					if strings.Contains(m.text, "https://sub.example.com/x") {
+						ready = m
+					}
+				}
+				if ready == nil {
+					t.Fatalf("no ready message: %+v", w.tg.all(731))
+				}
+				if ready.photo != (oneMessage && c.photo) {
+					t.Fatalf("the ready message is the QR code's photo: %v, want %v", ready.photo, oneMessage && c.photo)
+				}
+				got := urlButtons(ready)
+				if c.wantU == "" && len(got) != 0 || c.wantU != "" && (len(got) != 1 || got[0].URL != c.wantU) {
+					t.Fatalf("page buttons: %+v, want %q", got, c.wantU)
+				}
+				if qr != c.photo {
+					t.Fatalf("QR sent: %v, want %v", qr, c.photo)
+				}
+				if oneMessage && c.photo {
+					if n := len(w.tg.all(731)); n != 1 {
+						t.Fatalf("%d messages, the one message is all of it", n)
+					}
+				}
+			})
+		}
 	}
 }

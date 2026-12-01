@@ -21,11 +21,12 @@ const json = (status: number, body: unknown) => new Response(JSON.stringify(body
 function item(key: string, kind: SettingItem['kind'], extra: Partial<SettingItem> = {}): SettingItem {
   return { key, group: 'delivery', kind, value: '', default: '', options: [], min: null, max: null, editable: true, ...extra }
 }
+const oneMessage = (extra: Partial<SettingItem> = {}) => item('delivery.one_message', 'bool', { default: 'true', ...extra })
 const bundle = (extra: Partial<SettingItem> = {}) => item('delivery.bundle', 'bool', { default: 'true', ...extra })
 const bundleTrial = (extra: Partial<SettingItem> = {}) => item('delivery.bundle_trial', 'bool', { default: 'true', ...extra })
 const videoPost = (extra: Partial<SettingItem> = {}) => item('delivery.video_post', 'url', extra)
 const tutorial = (extra: Partial<SettingItem> = {}) => item('delivery.tutorial', 'text', extra)
-const deliveryItems = (): SettingItem[] => [bundle(), bundleTrial(), videoPost(), tutorial()]
+const deliveryItems = (): SettingItem[] => [oneMessage(), bundle(), bundleTrial(), videoPost(), tutorial()]
 
 function tut(id: string, titleFa: string, titleEn: string, over: Partial<HelpItem> = {}): HelpItem {
   return {
@@ -110,7 +111,7 @@ describe('the texts of the delivery group', () => {
   const keys = [
     'settings.invalid.tme_post',
     ...['title', 'desc', 'note'].map((k) => `settings.group.delivery.${k}`),
-    ...['bundle', 'bundle_trial', 'video_post', 'tutorial'].flatMap((k) => [`settings.field.delivery.${k}.label`, `settings.field.delivery.${k}.help`]),
+    ...['one_message', 'bundle', 'bundle_trial', 'video_post', 'tutorial'].flatMap((k) => [`settings.field.delivery.${k}.label`, `settings.field.delivery.${k}.help`]),
     ...['none', 'unavailable', 'saved', 'load_failed'].map((k) => `settings.tutorial.${k}`),
   ]
   const names = (s: string) => [...new Set([...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]))].sort()
@@ -466,11 +467,12 @@ describe('the Settings page', () => {
     expect(text(card.querySelector('h2'))).toBe('After a purchase')
     expect(text(card)).toContain(en.settings.group.delivery.desc)
     expect(text(card)).toContain('Renewals and services bought by resellers get none of it.')
-    for (const key of ['bundle', 'bundle_trial', 'video_post', 'tutorial']) {
+    for (const key of ['one_message', 'bundle', 'bundle_trial', 'video_post', 'tutorial']) {
       const field = (document.getElementById('setting-delivery-' + key.replace('_', '-')) as HTMLElement).closest('.field') as HTMLElement
       expect(text(field.querySelector('.label')), key).toBe(en.settings.field.delivery[key as 'bundle'].label)
       expect(text(field.querySelector('.help')), key).toBe(en.settings.field.delivery[key as 'bundle'].help)
     }
+    expect(input('delivery.one_message').checked).toBe(true)
     expect(input('delivery.bundle').checked).toBe(true)
     expect(input('delivery.bundle_trial').checked).toBe(true)
     expect(input('delivery.video_post').value).toBe('')

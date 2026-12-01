@@ -49,8 +49,19 @@ type fakeTG struct {
 	// copies are the messages copied into chats from a channel (CopyMessage), in order; copyErr is what a copy fails with.
 	copies  []copied
 	copyErr error
-	// order is what went out, in order: "msg" for a message, "copy" for a copied post.
+	// order is what went out, in order: "msg" for a message, "copy" for a copied post, "photo" for a photo.
 	order []string
+	// photos are the photos sent (SendPhoto), in order; photoErr is what a photo fails with (nil: it goes out).
+	photos   []sentPhoto
+	photoErr error
+}
+
+// sentPhoto is a photo that went out: its caption, its buttons and the picture's bytes.
+type sentPhoto struct {
+	chat    int64
+	caption string
+	kb      *tg.Keyboard
+	data    []byte
 }
 
 // copied is a message copied into a chat.
@@ -98,8 +109,23 @@ func (f *fakeTG) SendMessage(_ context.Context, chatID int64, text string, kb *t
 	return &tg.Message{MessageID: len(f.sent)}, nil
 }
 
-func (f *fakeTG) SendPhoto(context.Context, int64, tg.Photo, string, *tg.Keyboard) (*tg.Message, error) {
-	return nil, errors.New("not expected")
+func (f *fakeTG) SendPhoto(_ context.Context, chatID int64, p tg.Photo, caption string, kb *tg.Keyboard) (*tg.Message, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.photoErr != nil {
+		return nil, f.photoErr
+	}
+	f.photos = append(f.photos, sentPhoto{chatID, caption, kb, p.Data})
+	f.order = append(f.order, "photo")
+	return &tg.Message{MessageID: len(f.sent) + len(f.photos)}, nil
+}
+
+func (f *fakeTG) takePhotos() []sentPhoto {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	out := f.photos
+	f.photos = nil
+	return out
 }
 
 func (f *fakeTG) take() []sentText {

@@ -45,7 +45,7 @@ func TestServiceWaitingForItsFirstConnection(t *testing.T) {
 	u.press("plan:")
 	u.press("pay:w:")
 	u.eventuallySees("Your service is ready")
-	if ready := u.lastWith("Your service is ready"); !strings.Contains(ready.text, "\n\nExpires: "+wait+"\nTraffic: 50 GB") {
+	if ready := u.lastWith("Your service is ready"); !strings.Contains(ready.text, "\n🔋 Traffic: 50 GB\n⏰ Expires: "+wait) {
 		t.Fatalf("the delivery: %q", ready.text)
 	}
 	sub := w.onlySub(761)
@@ -110,8 +110,8 @@ func TestServiceWaitingForItsFirstConnection(t *testing.T) {
 	fa.press("buy")
 	fa.press("plan:")
 	fa.press("pay:w:")
-	fa.eventuallySees("سرویس شما آماده است")
-	if ready := fa.lastWith("سرویس شما آماده است"); !strings.Contains(ready.text, "تاریخ انقضا: ۳۰ روز از اولین اتصال") {
+	fa.eventuallySees("سرویس شما آماده شد")
+	if ready := fa.lastWith("سرویس شما آماده شد"); !strings.Contains(ready.text, "تاریخ انقضا: ۳۰ روز از اولین اتصال") {
 		t.Fatalf("the delivery in Persian: %q", ready.text)
 	}
 	fa.press("home")

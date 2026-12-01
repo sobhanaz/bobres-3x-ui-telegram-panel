@@ -22,7 +22,7 @@ func TestDeliveryBringsTheVideoAndTheTutorial(t *testing.T) {
 	if got := w.tg.copiedTo(301); len(got) != 1 || got[0].from != "@heisen_tutorial" || got[0].id != 12 || got[0].kb != nil {
 		t.Fatalf("the video of the free test: %+v", got)
 	}
-	carol.sees("Direct config")
+	carol.sees("Connection config") // the config is in the one message, under the QR code
 	carol.sees("<b>Connect on Android</b>\n\nOpen <b>v2rayNG</b>")
 	if m := w.tg.last(301); m.kb == nil || len(m.kb.InlineKeyboard) != 1 || m.kb.InlineKeyboard[0][0].URL != "https://youtu.be/abc" || m.kb.InlineKeyboard[0][0].Text != "Watch" {
 		t.Errorf("the tutorial's last message: %+v", m)
@@ -63,8 +63,37 @@ func TestDeliveryBringsTheVideoAndTheTutorial(t *testing.T) {
 		t.Errorf("a purchase with the bundle off: %d copies, %d tutorials", n, frank.count("Connect on Android"))
 	}
 	for _, m := range w.tg.all(304) {
-		if strings.Contains(m.text, "Direct config") {
-			t.Errorf("a direct config with the bundle off: %q", m.text)
+		if strings.Contains(m.text, "Direct config") || strings.Contains(m.text, "Connection config") {
+			t.Errorf("a config with the bundle off: %q", m.text)
 		}
+	}
+}
+
+// With delivery.one_message switched off the old layout is back, through the whole stack: the ready text with the link, then the QR code as its own
+// photo, then the direct config as its own message.
+func TestDeliveryClassicLayoutWhenSwitchedOff(t *testing.T) {
+	w, _ := helpWorld(t)
+	w.setInCore("delivery.one_message", "false")
+	w.reloadSettings()
+
+	carol := w.customer(305, "carol")
+	carol.press("trial")
+	carol.eventuallySees("Your service is ready")
+	carol.eventuallySees("Direct config")
+	var ready, qr, config *msg
+	for _, m := range w.tg.all(305) {
+		switch {
+		case m.photo && strings.Contains(m.text, "Scan this QR code"):
+			qr = m
+		case !m.photo && strings.Contains(m.text, "Your service is ready"):
+			ready = m
+		case !m.photo && strings.Contains(m.text, "Direct config"):
+			config = m
+		case m.photo && strings.Contains(m.text, "Your service is ready"):
+			t.Errorf("the ready message is not a photo in the classic layout: %q", m.text)
+		}
+	}
+	if ready == nil || qr == nil || config == nil {
+		t.Fatalf("the ready text, the QR code and the config, each on its own: %v %v %v", ready, qr, config)
 	}
 }

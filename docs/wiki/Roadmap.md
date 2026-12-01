@@ -2,7 +2,7 @@
 
 What has shipped, what is still open, and what was left out on purpose. Nothing here is promised for a date. The detailed, ordered list is [docs/ROADMAP.md](https://github.com/sobhanaz/bobres-3x-ui-telegram-panel/blob/main/docs/ROADMAP.md), and each release's notes are in the [changelog](https://github.com/sobhanaz/bobres-3x-ui-telegram-panel/blob/main/CHANGELOG.md).
 
-As of v0.28.0, 2026-11-29.
+As of v0.29.0, 2026-12-01.
 
 ## Shipped
 
@@ -31,6 +31,7 @@ As of v0.28.0, 2026-11-29.
 | v0.19.0 | 2026-10-29 | Cashback, reseller monthly targets and a daily wheel; Aqayepardakht and automatic TON payments |
 | v0.20.0 | 2026-10-29 | Messages and a weekly settlement reminder for resellers; bot and dashboard buttons for services the panel no longer has |
 | v0.21.0 | 2026-10-31 | S-UI and Hiddify panels; Arabic, Russian and Turkish (beta); new product announcements; the vendor's affiliate program and hosted-store tooling; a benchmark baseline and a faster wallet |
+| v0.29.0 | 2026-12-01 | A new service is delivered in one message (the QR code with the details, the config and the link), the bank tracking number of a card payment can be turned off, a wallet top-up can be approved for another amount, and the bot's bottom menu can be minimized |
 | v0.28.0 | 2026-11-29 | You choose which config is sent on its own after a purchase (words of its name, such as turkey), and a service waiting for its first connection is read from the panel every 2 minutes |
 | v0.27.0 | 2026-11-23 | The vendor's digital accounts are priced from the live USDT price with one markup percent (a product can keep a price of its own), and their list stays current: the page reads the catalog when it opens on an old one and marks the products that still need Persian texts |
 | v0.26.2 | 2026-11-23 | A customer's own config name is checked again when one panel is down: a server the health loop finds down is no longer asked |

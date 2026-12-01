@@ -8,12 +8,17 @@ All notable changes to BOBRES are written here. The format follows
 
 What comes next is in [docs/ROADMAP.md](docs/ROADMAP.md).
 
+## [0.29.0] — 2026-12-01
+
+**A new service is delivered in one message, the bank tracking number of a card payment is optional, a wallet top-up can be approved for another amount, and the bot's bottom menu can be minimized.** No database migration; the bot, core, the payments service and the dashboard change (the update does that).
+
 ### Updating
-- No database migration. A new setting, `payments.manual_card.ask_reference`, is on by default, so card payments ask for the bank tracking number as before until you turn it off. The proto gains `ReviewManualPaymentRequest.amount` (core and payments), so core and the payments service update together (`bobres update` does that). Customers' bottom menus are sent again once, at their next message.
+- No database migration. Two new settings are **on by default**: `payments.manual_card.ask_reference` (card payments ask for the bank tracking number as before until you turn it off) and `delivery.one_message` (every new service is delivered in the new one-message layout once the bot and core are updated; switch it off to keep the old layout). The proto gains `ReviewManualPaymentRequest.amount` (core and payments) and the purchase event gains `plan_names`, so core, the payments service and the bot update together (`bobres update` does that). Customers' bottom menus are sent again once, at their next message.
 
 ### Added
 - **The bank tracking number of a card-to-card payment can be turned off.** **Settings > Payments > Ask for the bank tracking number** (`payments.manual_card.ask_reference`, on by default). Off, the receipt screenshot alone is the proof, in the bot and in the Mini App: the payment screen stops asking for the number, a number the customer writes anyway is kept, and the review card says "Screenshot attached". The Zarinpal link keeps asking for it, and crypto is unchanged. The rule that a card receipt needs the number moved from the payments service to core, which knows the switch. Without the number there is no "seen before" warning: the owner checks the screenshot by eye.
 - **Approve a wallet top-up for another amount.** The review card of a top-up paid by card or the Zarinpal link has **Approve another amount**: the owner types the amount received, confirms it, and the wallet gets exactly that (a reseller's debt goes down by it), without editing the wallet by hand. Only a top-up waiting for review can be approved this way, so a plan keeps its price; the audit log keeps the chosen and the credited amount.
+- **A new service is delivered in one message, like the other stores' bots.** The QR code comes as a photo, and under it the service's details (its short id, the plan, traffic, expiry), the connection config and the subscription link, with the My services and Open page buttons. The config is the one the **Which config to send on its own** words pick (`delivery.config_match`, for example `turkey` for the customer's own client on the `turkey-tcp-tls` inbound), from the customer's own subscription. A config that does not fit under the photo (Telegram takes 1024 characters there) follows as its own message, and the old layout (ready message, QR code, config) is used when the QR code is missing, Telegram refuses the photo, or the owner switches **Settings > After a purchase > Deliver a new service in one message** off. docs/03-bot-ux.md, "What a delivered service brings".
 
 ### Changed
 - **The bottom menu of the bot can be minimized.** It was a persistent keyboard that Telegram kept open; on a phone the customer now hides it to see the whole chat, and the keyboard icon in the message box opens it again.

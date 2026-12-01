@@ -171,6 +171,10 @@ func (n *Notifier) Handle(ctx context.Context, m eventbus.Message) error {
 		if u := links.GetPageUrl(); u != "" {
 			kb.Row(tg.Link(n.cat.T(lang, "btn.open_page"), pageLink(u, lang)))
 		}
+		if sent, inCard := n.sendCard(ctx, lang, e, links, expires, traffic, kb); sent {
+			n.sendBundle(ctx, lang, e, links, inCard)
+			return nil
+		}
 		text := n.cat.T(lang, "sub.ready", "link", html.EscapeString(e.SubscriptionLink), "expires", expires, "traffic", traffic)
 		switch { // the config name the buyer chose, or that it was taken meanwhile and the automatic one was given
 		case e.ClientName != "":
@@ -185,7 +189,7 @@ func (n *Notifier) Handle(ctx context.Context, m eventbus.Message) error {
 			return err
 		}
 		n.sendQR(ctx, lang, e, links)
-		n.sendBundle(ctx, lang, e, links)
+		n.sendBundle(ctx, lang, e, links, false)
 		return nil
 
 	case events.PaymentRejected:
@@ -1283,6 +1287,7 @@ func (n *Notifier) sendQR(ctx context.Context, lang string, e events.Subscriptio
 
 // The settings of what a delivered service brings with it (core's delivery.*): a direct config, a tutorial video and a tutorial.
 const (
+	setDeliveryOneMessage  = "delivery.one_message"
 	setDeliveryBundle      = "delivery.bundle"
 	setDeliveryBundleTrial = "delivery.bundle_trial"
 	setDeliveryConfigMatch = "delivery.config_match"
@@ -1295,13 +1300,81 @@ const (
 // tutorial of the Tutorials section that the owner picked. It goes to a customer who bought a service, and to one who took the free test while
 // the store wants it (delivery.bundle_trial); never to a reseller, and never when the owner has switched it off. Each part is best effort,
 // logged and left out when it fails: the link is already with the customer, and the event must not come back to send it again.
-func (n *Notifier) sendBundle(ctx context.Context, lang string, e events.SubscriptionProvisionedEvent, links *corev1.SubscriptionLinks) {
-	if e.Reseller || !n.set.Bool(setDeliveryBundle, true) || (e.Trial && !n.set.Bool(setDeliveryBundleTrial, true)) {
+// configSent is true when the config already went in the one message (sendCard), so it is not sent again on its own.
+func (n *Notifier) sendBundle(ctx context.Context, lang string, e events.SubscriptionProvisionedEvent, links *corev1.SubscriptionLinks, configSent bool) {
+	if !n.bundleOn(e) {
 		return
 	}
-	n.sendDirectConfig(ctx, lang, e, links)
+	if !configSent {
+		n.sendDirectConfig(ctx, lang, e, links)
+	}
 	n.sendTutorialVideo(ctx, e)
 	n.sendTutorial(ctx, lang, e)
+}
+
+// bundleOn: the service brings a direct config, the video and the tutorial. A reseller never gets them, nor does anyone when the owner switched
+// the bundle off, nor the free test when the owner left it out.
+func (n *Notifier) bundleOn(e events.SubscriptionProvisionedEvent) bool {
+	return !e.Reseller && n.set.Bool(setDeliveryBundle, true) && (!e.Trial || n.set.Bool(setDeliveryBundleTrial, true))
+}
+
+// sendCard delivers a new service in one message like the other bots do: the QR code as a photo, with the service's details, the direct config
+// (the one sendDirectConfig would pick) and the subscription link under it, and the buttons of the ready message. sent is false when the one
+// message cannot be made, and the classic layout (ready message, QR code, config) takes over: the owner switched delivery.one_message off, the QR
+// code is missing, the caption is more than Telegram takes (1024 characters) even without the config, or Telegram refused the photo. withConfig
+// is false when the config did not fit the caption (or the bundle is off for this service): it follows as a message of its own.
+func (n *Notifier) sendCard(ctx context.Context, lang string, e events.SubscriptionProvisionedEvent, links *corev1.SubscriptionLinks, expires, traffic string, kb *tg.Keyboard) (sent, withConfig bool) {
+	if !n.set.Bool(setDeliveryOneMessage, true) {
+		return false, false
+	}
+	qr := links.GetQrPng()
+	if len(qr) == 0 {
+		n.log.Warn("QR for a new subscription unavailable", "subscription", e.SubscriptionID)
+		return false, false
+	}
+	plan := ""
+	if len(e.PlanNames) > 0 {
+		plan = n.cat.T(lang, "sub.card_plan", "plan", html.EscapeString(planName(e.PlanNames, lang, e.SubscriptionID)))
+	}
+	build := func(config string) string {
+		cfg := ""
+		if config != "" {
+			cfg = n.cat.T(lang, "sub.card_config", "config", html.EscapeString(config))
+		}
+		text := n.cat.T(lang, "sub.card", "id", shortID(e.SubscriptionID), "plan", plan, "traffic", traffic, "expires", expires,
+			"config", cfg, "link", html.EscapeString(e.SubscriptionLink))
+		switch { // as in the ready message: the config name the buyer chose, or that it was taken meanwhile
+		case e.ClientName != "":
+			text += "\n" + n.cat.T(lang, "cfg.sub_line", "name", html.EscapeString(e.ClientName))
+		case e.NameTaken != "":
+			text += "\n\n" + n.cat.T(lang, "cfg.delivered_taken", "name", html.EscapeString(e.NameTaken))
+		}
+		if e.Late {
+			text += "\n\n" + n.cat.T(lang, "sub.late")
+		}
+		return n.labelled(lang, e.Label, text)
+	}
+	caption := build("")
+	if i18n.TextLength(caption) > i18n.MaxCaption {
+		return false, false
+	}
+	if configs := links.GetConfigLinks(); len(configs) > 0 && n.bundleOn(e) {
+		if full := build(pickConfig(configs, n.set.Get(setDeliveryConfigMatch))); i18n.TextLength(full) <= i18n.MaxCaption {
+			caption, withConfig = full, true
+		}
+	}
+	_, err := n.tg.SendPhoto(ctx, e.TelegramID, tg.Photo{Data: qr, Name: "subscription.png"}, caption, kb)
+	switch {
+	case err == nil:
+		return true, withConfig
+	case tg.IsBlocked(err):
+		n.log.Info("user blocked the bot; notification skipped", "chat", e.TelegramID)
+		n.markBlocked(ctx, e.TelegramID)
+		return true, true // nothing more to send to them
+	default:
+		n.log.Warn("one-message delivery not sent; sending it the classic way", "subscription", e.SubscriptionID, "err", err)
+		return false, false
+	}
 }
 
 // sendDirectConfig sends one of the service's configs, for an app that wants a config and not a subscription link: the first whose name has a

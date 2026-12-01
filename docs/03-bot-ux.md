@@ -80,13 +80,25 @@ customer gets the new menu at the next thing they do. The bot's admin menu leave
 
 ## What a delivered service brings
 
-The delivery message (the ready text with the subscription link, and an Open page button) is followed by the QR code and by what helps a customer
-connect, each a message of its own and in this order (the bot's notifier, `internal/bot/notify`):
-1. **A direct config**: one of the service's configs, in a code span to tap and copy, for apps that want a config and not a subscription link
-   (`sub.config_direct`); the subscription link is already in the ready message above it. It is the first config (as the panel lists them), or the one
+**One message.** A new service is delivered in one message (`delivery.one_message`, on by default; the bot's notifier, `internal/bot/notify`,
+`sendCard`): the **QR code as a photo**, and under it, as its caption, the service's details (its short id, as My services shows it; the plan's name
+when the event carries it, `plan_names` in `SubscriptionProvisionedEvent`; traffic; the expiry, or the days that run from the first connection; the
+config name the buyer chose; a reseller's label), then the **direct config** (below) and the **subscription link**, each in a code span to tap and
+copy, with the buttons My services and Open page (`sub.card`, `sub.card_plan`, `sub.card_config`). Telegram takes 1024 characters under a photo, so
+a config that does not fit there follows as a message of its own (`sub.config_direct`). When even the details and the link do not fit, the QR code
+is missing, or Telegram refuses the photo, the **classic layout** takes over, and it is what `delivery.one_message` switched off always gives: the
+ready text with the link and the buttons, then the QR code, then the direct config, each a message of its own. The config is in the one message
+only for a service that brings it (the rules below): a reseller's service, a free test the owner left out, or a store with `delivery.bundle` off
+gets the one message without it.
+
+What follows the one message, or the ready text and the QR code of the classic layout, helps a customer connect, in this order:
+1. **A direct config**: one of the service's configs, in a code span to tap and copy, for apps that want a config and not a subscription link;
+   in the one message it is under the details, and in the classic layout (or when it does not fit under the photo) it is a message of its own
+   (`sub.config_direct`), the subscription link being in the message above it. It is the first config (as the panel lists them), or the one
    the owner picks with `delivery.config_match`: words (comma separated, any case, such as `turkey, 🇹🇷`) looked for in each config's name (the text after
    the `#` of its link; a vmess link's `ps`), and the first config whose name has one of them is sent; with none, or when none matches, the first.
-   Left out when the service has no config, or when it is too long for one message.
+   The names are what the panel shows: the inbound's remark and the client's name, so a word such as `turkey` finds the customer's **own** client on
+   the `turkey-tcp-tls` inbound. Left out when the service has no config, or when it is too long for one message.
 2. **The tutorial video**: the owner's post (`delivery.video_post`, a `https://t.me/<channel>/<n>` link) copied into the chat, so the video plays there.
 3. **A tutorial** (`delivery.tutorial`): the tutorial of the Tutorials section that the owner picked, sent as that section shows it: its text, and a
    button for each https link it has. One that is gone or switched off is left out.

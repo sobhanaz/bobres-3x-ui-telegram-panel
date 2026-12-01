@@ -252,6 +252,9 @@ func TestPaidOrderIsProvisionedAndAnnounced(t *testing.T) {
 	if len(evs) != 1 || json.Unmarshal(evs[0], &e) != nil || e.TelegramID != u.TelegramID || e.SubscriptionLink != sub.SubLink {
 		t.Fatalf("event: %s", evs)
 	}
+	if e.PlanNames["en"] != "Monthly" {
+		t.Errorf("the event carries the plan's names for the ready message: %+v", e.PlanNames)
+	}
 	if worked, _ := w.ProvisionNext(ctx); worked {
 		t.Fatal("an active order was provisioned again")
 	}
