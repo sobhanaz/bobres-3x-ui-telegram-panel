@@ -3,6 +3,7 @@ package domain
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"testing"
 
 	"github.com/jackc/pgx/v5"
@@ -312,6 +313,11 @@ func (f *fakePayments) ListPending(context.Context, int) ([]PendingPayment, erro
 
 func (f *fakePayments) ListPayments(context.Context, PaymentFilter, int, int) ([]PaymentRecord, int64, error) {
 	return f.history, int64(len(f.history)), nil
+}
+
+func (f *fakePayments) ReviewAmount(_ context.Context, reviewerID, intentID, _ string, amount int64) (string, error) {
+	f.reviews = append(f.reviews, fmt.Sprintf("%s|%s|approved|%d", reviewerID, intentID, amount))
+	return "succeeded", nil
 }
 
 func (f *fakePayments) Review(_ context.Context, reviewerID, intentID, decision, _ string) (string, error) {

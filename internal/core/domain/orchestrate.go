@@ -23,6 +23,8 @@ type PaymentsClient interface {
 	SubmitTXID(ctx context.Context, userID, intentID, network, txid string) (status string, err error)
 	ListPending(ctx context.Context, limit int) ([]PendingPayment, error)
 	Review(ctx context.Context, reviewerID, intentID, decision, reason string) (status string, err error)
+	// ReviewAmount approves a wallet top-up for amount (minor units) instead of the amount the customer chose.
+	ReviewAmount(ctx context.Context, reviewerID, intentID, reason string, amount int64) (status string, err error)
 	// ListPayments is the payment history (staff), newest first, with the
 	// number of matches.
 	ListPayments(ctx context.Context, f PaymentFilter, page, size int) ([]PaymentRecord, int64, error)
@@ -242,6 +244,9 @@ func (s *Service) paymentDetails(ctx context.Context, prov string) map[string]st
 			out[k] = v
 		}
 	}
+	if prov == ManualCard && !s.CardReferenceRequired(ctx) {
+		out["reference_optional"] = "true" // the Mini App then asks for the screenshot only
+	}
 	return out
 }
 
@@ -307,6 +312,18 @@ func (s *Service) SubmitPaymentProof(ctx context.Context, pay PaymentsClient, p 
 	case p.TXID != "":
 		return pay.SubmitTXID(ctx, p.UserID, p.IntentID, p.Network, p.TXID)
 	case p.ReceiptFile != "":
+		if strings.TrimSpace(p.ReferenceNumber) == "" && s.CardReferenceRequired(ctx) {
+			// A card transfer is matched against the bank statement by its number, unless the owner takes the screenshot alone.
+			recs, _, err := pay.ListPayments(ctx, PaymentFilter{IntentID: p.IntentID}, 1, 1)
+			if err != nil {
+				return "", err
+			}
+			for _, r := range recs {
+				if r.IntentID == p.IntentID && r.Provider == ManualCard {
+					return "", invalid("the bank reference number is required for a card transfer")
+				}
+			}
+		}
 		return pay.SubmitReceipt(ctx, p.UserID, p.IntentID, p.ReceiptFile, p.ReferenceNumber)
 	default:
 		return "", invalid("a receipt photo or a transaction id is required")

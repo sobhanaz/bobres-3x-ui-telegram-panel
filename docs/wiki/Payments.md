@@ -7,7 +7,7 @@ Customers can pay in several ways. The owner switches each on, and sets its deta
 | Method | How the customer pays | How it settles |
 |---|---|---|
 | Wallet | From their balance | At once |
-| Card to card | Transfers to your card, then sends a receipt screenshot and the bank reference number | A staff member approves the receipt |
+| Card to card | Transfers to your card, then sends a receipt screenshot and the bank reference number (you can turn the number off) | A staff member approves the receipt |
 | USDT, manual | Sends USDT (TRC20 or ERC20) to your address, then sends a screenshot or the transaction ID | A staff member approves |
 | Zarinpal link, manual | Pays on your Zarinpal payment link, then sends a screenshot | A staff member approves |
 | Zarinpal, online | Pays on the bank page | Payments asks Zarinpal to confirm. Nothing is trusted from the callback alone |
@@ -35,6 +35,10 @@ The Mini App tops up in USDT too: the customer picks USDT, types a whole number 
 Open **Orders & payments** and the **Review queue** tab. Each payment shows the receipt, the bank reference and the amount. **Seen before** means another receipt has the same reference, so look at the photo with care. **Approve** pays the order and delivers it. **Reject** asks for a reason, which the customer sees in the bot.
 
 Every owner gets an alert when a receipt arrives, and `/admin` in the bot has the same queue. The first person to decide wins.
+
+**A customer paid another amount.** On a wallet top-up paid by card, the review card in the bot has **Approve another amount**. Type the amount you really received, confirm it, and the wallet gets exactly that (a reseller's debt goes down by it). A plan's payment keeps its price, so it has no such button.
+
+**No bank number.** Under **Payments** the card has a switch, **Ask for the bank tracking number**. Turn it off and customers send only the screenshot; the review card then says the screenshot is attached, and you check it by eye (there is no "seen before" warning without the number).
 
 ## Details you set
 

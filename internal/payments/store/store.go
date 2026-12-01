@@ -240,6 +240,24 @@ func (s *Store) TransitionSucceeded(ctx context.Context, tx pgx.Tx, id string) (
 	return s.transition(ctx, tx, id, []string{"confirming"}, "succeeded")
 }
 
+// TransitionSucceededAmount is TransitionSucceeded for a payment the reviewer found paid for another amount: in the one
+// statement it becomes succeeded and its amount the reviewer's, so everything that reads the amount afterwards (the ledger
+// mirror, the event) sees the amount that was received.
+func (s *Store) TransitionSucceededAmount(ctx context.Context, tx pgx.Tx, id string, amount int64) (*Intent, error) {
+	row := s.q(tx).QueryRow(ctx, `
+		UPDATE payments.payment_intents SET status = 'succeeded', amount = $2, updated_at = now()
+		WHERE id = $1 AND status = 'confirming'
+		RETURNING `+intentCols, id, amount)
+	in, err := scanIntent(row)
+	if errors.Is(err, ErrNotFound) {
+		return nil, ErrInvalidTransition
+	}
+	if err != nil {
+		return nil, fmt.Errorf("transition: %w", err)
+	}
+	return in, nil
+}
+
 // TransitionFailed moves confirming -> failed (admin reject).
 func (s *Store) TransitionFailed(ctx context.Context, tx pgx.Tx, id string) (*Intent, error) {
 	return s.transition(ctx, tx, id, []string{"confirming"}, "failed")

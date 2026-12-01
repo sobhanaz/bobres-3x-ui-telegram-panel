@@ -213,7 +213,10 @@ func (h *Handler) mainMenu(r *req) (m *tg.Menu, labels map[string]string) {
 		}
 		return tg.MenuButton{Text: text, Style: i18n.ButtonStyle(key)}
 	}
-	m = &tg.Menu{IsPersistent: true, Resize: true, Placeholder: r.t("menu.placeholder")}
+	// Not persistent: on a phone the customer can minimize the menu (the keyboard icon in the message box opens it again) and
+	// see the whole chat. A persistent keyboard would stay open, as this menu did until v0.29.0; its fingerprint changed
+	// with it, so every customer's menu is sent again once, at their next message (refreshMenu).
+	m = &tg.Menu{Resize: true, Placeholder: r.t("menu.placeholder")}
 	// Buy and Free trial first, each on a row of its own, then the Store item.
 	m.Row(item("btn.buy")).Row(item("btn.trial"))
 	for _, c := range h.channelCards() { // the owner's channels, each on a row of its own under them: a tap runs the card's action

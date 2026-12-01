@@ -131,6 +131,10 @@ message ReviewManualPaymentRequest {
   string reviewer_id = 2;
   string decision = 3; // approved | rejected
   string reason = 4;
+  // Approve only: the amount, in minor units, the reviewer found paid when it is not the amount the customer chose; 0 = the
+  // payment's own amount. Allowed for a wallet top-up (no order) paid by card or the Zarinpal link; InvalidArgument otherwise.
+  // The payment, its ledger credit and payment.succeeded.v1 all carry this amount.
+  int64 amount = 5;
 }
 
 message ListPendingReceiptsRequest {

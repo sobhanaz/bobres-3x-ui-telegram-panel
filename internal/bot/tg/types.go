@@ -328,8 +328,9 @@ type MenuButtonWebApp struct {
 	URL  string
 }
 
-// Menu is a persistent reply keyboard (the bottom menu). Only a new message
-// can carry it: edits take inline keyboards only.
+// Menu is a reply keyboard (the bottom menu). Only a new message can carry it:
+// edits take inline keyboards only. IsPersistent keeps it open; without it the
+// user can minimize it and open it again with the keyboard icon.
 type Menu struct {
 	Keyboard     [][]MenuButton `json:"keyboard"`
 	IsPersistent bool           `json:"is_persistent,omitempty"`

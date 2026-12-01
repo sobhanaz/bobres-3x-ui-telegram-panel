@@ -254,8 +254,9 @@ receipt work as they do for a proof sent in the bot. It is accepted once, while 
 (`already_submitted` after that, `payment_closed` once it was rejected):
 
 - **A receipt image** (card, payment link and crypto): one JPEG, PNG or WebP of at most 8 MB, checked by its bytes
-  (never its name or `Content-Type`), with the bank's tracking number (required for card, as in the bot; the app asks
-  for it for the payment link too). Images only, like the bot (it takes a photo or an image file, no PDF). A card
+  (never its name or `Content-Type`), with the bank's tracking number (required for card, as in the bot, unless the owner turned the switch
+  `payments.manual_card.ask_reference` off: the card payment then says `details.reference_optional: "true"` and the screenshot alone is taken;
+  the app asks for it for the payment link too, switch or not). Images only, like the bot (it takes a photo or an image file, no PDF). A card
   payment without the number is `reference_required`.
 - **A transaction hash** (crypto): 64 hexadecimal characters, with `0x` in front on ERC20, and the network (`TRC20` or
   `ERC20`, one the store has an address for; left out, it is the bot's guess: a `0x` hash, or a store with no TRC20

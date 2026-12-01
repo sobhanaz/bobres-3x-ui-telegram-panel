@@ -825,6 +825,9 @@ message ReviewManualPaymentRequest {
   string decision = 3; // approved | rejected
   string reason = 4;
   int64 actor_telegram_id = 5; // must belong to an admin or the owner
+  // Approve only: the amount (minor units) actually received when it differs from the one the customer chose; 0 = the payment's
+  // own. Only for a wallet top-up paid by card or the Zarinpal link (InvalidArgument otherwise); the wallet gets exactly this.
+  int64 amount = 6;
 }
 
 message PaymentIntentRef {

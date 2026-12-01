@@ -93,7 +93,7 @@ func (h *Handler) onReceiptPick(r *req, intentID string) {
 	data := map[string]string{"intent": p.GetIntentId(), "provider": p.GetProvider(),
 		"amount": fmt.Sprint(p.GetAmount().GetAmount()), "currency": p.GetAmount().GetCurrency()}
 	file, ref := st.Get("file"), st.Get("ref")
-	if ref != "" || p.GetProvider() == "manual_crypto" { // a crypto screenshot needs no bank reference
+	if ref != "" || p.GetProvider() == "manual_crypto" || !h.referenceAsked(p.GetProvider()) { // a crypto screenshot needs no bank reference, nor a card one while the owner does not ask for it
 		h.submitProof(r, state.State{Scene: sceneReceipt, Data: data},
 			&corev1.SubmitPaymentProofRequest{IntentId: p.GetIntentId(), ReceiptFile: file, ReferenceNumber: ref})
 		return

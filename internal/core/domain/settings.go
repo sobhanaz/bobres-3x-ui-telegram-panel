@@ -211,6 +211,8 @@ var SettingSpecs = []SettingSpec{
 		Help: "card number shown for card-to-card payments (16 digits, or an IR sheba)"},
 	{Key: "payments.card_holder", Group: "payments", Kind: KindText, Perm: permGateways, MaxLen: 64,
 		Help: "card holder name"},
+	{Key: SettingCardReference, Group: "payments", Kind: KindBool, Perm: permGateways, Default: "true",
+		Help: "true = a card-to-card receipt must come with the bank tracking number; false = the receipt screenshot alone is enough (a number the customer writes is still kept)"},
 	{Key: "payments.manual_crypto.enabled", Group: "payments", Kind: KindBool, Perm: permGateways, Default: "true",
 		Help: "offer USDT payments (they also need a deposit address)"},
 	{Key: "payments.usdt_trc20", Group: "payments", Kind: KindText, Perm: permGateways, MaxLen: 34,

@@ -47,8 +47,11 @@ const error = ref('')
 const chatClosed = ref(false)
 const sent = ref(false)
 
-// The bank's tracking number is how a card or a payment-link transfer is found on the statement.
-const needsReference = computed(() => provider.value !== 'manual_crypto')
+// The bank's tracking number is how a card or a payment-link transfer is found on the statement. The owner can take a card
+// receipt without it (core then says reference_optional); the payment link still needs it.
+const needsReference = computed(
+  () => provider.value !== 'manual_crypto' && !(provider.value === 'manual_card' && d.value.reference_optional === 'true'),
+)
 const hash = computed(() => cleanTxid(txid.value))
 const network = computed<Network | ''>(() => chosen.value || networkFor(hash.value, networks.value))
 const canSend = computed(() => {

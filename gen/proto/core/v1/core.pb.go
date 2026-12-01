@@ -6677,8 +6677,11 @@ type ReviewManualPaymentRequest struct {
 	Decision        string                 `protobuf:"bytes,3,opt,name=decision,proto3" json:"decision,omitempty"`                       // approved | rejected
 	Reason          string                 `protobuf:"bytes,4,opt,name=reason,proto3" json:"reason,omitempty"`
 	ActorTelegramId int64                  `protobuf:"varint,5,opt,name=actor_telegram_id,json=actorTelegramId,proto3" json:"actor_telegram_id,omitempty"` // must belong to an admin or the owner
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	// Approve only: the amount (minor units) actually received when it differs from the one the customer chose; 0 = the payment's
+	// own. Only for a wallet top-up paid by card or the Zarinpal link (InvalidArgument otherwise); the wallet gets exactly this.
+	Amount        int64 `protobuf:"varint,6,opt,name=amount,proto3" json:"amount,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ReviewManualPaymentRequest) Reset() {
@@ -6742,6 +6745,13 @@ func (x *ReviewManualPaymentRequest) GetReason() string {
 func (x *ReviewManualPaymentRequest) GetActorTelegramId() int64 {
 	if x != nil {
 		return x.ActorTelegramId
+	}
+	return 0
+}
+
+func (x *ReviewManualPaymentRequest) GetAmount() int64 {
+	if x != nil {
+		return x.Amount
 	}
 	return 0
 }
@@ -12952,14 +12962,15 @@ const file_core_v1_core_proto_rawDesc = "" +
 	"\x06reason\x18\x03 \x01(\tR\x06reason\x1a9\n" +
 	"\vValuesEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\xba\x01\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\xd2\x01\n" +
 	"\x1aReviewManualPaymentRequest\x12\x1b\n" +
 	"\tintent_id\x18\x01 \x01(\tR\bintentId\x12\x1f\n" +
 	"\vreviewer_id\x18\x02 \x01(\tR\n" +
 	"reviewerId\x12\x1a\n" +
 	"\bdecision\x18\x03 \x01(\tR\bdecision\x12\x16\n" +
 	"\x06reason\x18\x04 \x01(\tR\x06reason\x12*\n" +
-	"\x11actor_telegram_id\x18\x05 \x01(\x03R\x0factorTelegramId\"\xd8\x03\n" +
+	"\x11actor_telegram_id\x18\x05 \x01(\x03R\x0factorTelegramId\x12\x16\n" +
+	"\x06amount\x18\x06 \x01(\x03R\x06amount\"\xd8\x03\n" +
 	"\x10PaymentIntentRef\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x16\n" +
 	"\x06status\x18\x02 \x01(\tR\x06status\x12\x19\n" +

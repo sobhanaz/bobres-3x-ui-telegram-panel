@@ -91,6 +91,17 @@ func (c *Client) Review(ctx context.Context, reviewerID, intentID, decision, rea
 	return in.GetStatus(), nil
 }
 
+// ReviewAmount implements domain.PaymentsClient.
+func (c *Client) ReviewAmount(ctx context.Context, reviewerID, intentID, reason string, amount int64) (string, error) {
+	in, err := c.rpc.ReviewManualPayment(ctx, &paymentsv1.ReviewManualPaymentRequest{
+		ReviewerId: reviewerID, IntentId: intentID, Decision: "approved", Reason: reason, Amount: amount,
+	})
+	if err != nil {
+		return "", fmt.Errorf("payments.ReviewManualPayment: %w", err)
+	}
+	return in.GetStatus(), nil
+}
+
 func gatewayIntent(in *paymentsv1.PaymentIntent) *domain.GatewayIntent {
 	return &domain.GatewayIntent{
 		ID: in.GetId(), Status: in.GetStatus(), OrderID: in.GetOrderId(), Provider: in.GetProvider(),
