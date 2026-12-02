@@ -8,6 +8,15 @@ All notable changes to BOBRES are written here. The format follows
 
 What comes next is in [docs/ROADMAP.md](docs/ROADMAP.md).
 
+### Updating
+- No database migration; only the bot changes. The bot's log gains lines (one Info line for each tap on the bottom menu and each command).
+
+### Added
+- **A tap that gets no answer is found, and answered.** The bot keeps a trail of what each update did, and an update that must be answered (a tap on the bottom menu, a command) and sent nothing now logs a warning with its trail and tells the customer *"I could not answer that"* with a reference (the update's id in the log); the owner also reads the trail in that message. An update that does not end in 10 seconds is logged while it runs (the trail ends at the step it is in) and told to a staff member in their chat, and one that waited long for a worker is logged. Every tap and command gets a line (Info for a tap or a command, Debug for the rest) with what was sent, and the warnings are on the System page's logs. docs/runbooks/bot-button-no-answer.md, docs/03-bot-ux.md "An update that gets no answer".
+
+### Changed
+- **A user over the rate limit is told.** A tap on the bottom menu or a command over `limits.bot_per_10s` is answered with the limit (once every 10 seconds for each user) instead of nothing, and the log says so once a minute for each user. Any other message over the limit is still not answered.
+
 ## [0.29.1] — 2026-12-02
 
 **A reseller who buys a service gets the config in the delivery message too, and the config can be picked by its inbound's port.** No database migration; the bot, the dashboard and the help texts of core change (the update does that).

@@ -161,3 +161,27 @@ func TestDispatchAfterStop(t *testing.T) {
 	d.Dispatch(tg.Update{UpdateID: 1, Message: &tg.Message{From: &tg.User{ID: 1}, Chat: tg.Chat{ID: 1}}})
 	d.Dispatch(tg.Update{UpdateID: 2, PreCheckoutQuery: &tg.PreCheckoutQuery{ID: "q", From: tg.User{ID: 1}}})
 }
+
+// Dispatch stamps the update with the time it was taken, for both the queue and the urgent path: the handler tells from it how long an update waited
+// for a worker.
+func TestDispatchStampsWhenTheUpdateWasTaken(t *testing.T) {
+	got := make(chan tg.Update, 2)
+	d := NewDispatcher(context.Background(), 2, func(_ context.Context, u tg.Update) { got <- u })
+	before := time.Now()
+	d.Dispatch(update(1, 7))
+	pre := update(2, 8)
+	pre.PreCheckoutQuery = &tg.PreCheckoutQuery{From: tg.User{ID: 8}}
+	d.Dispatch(pre)
+	d.Stop(context.Background())
+	close(got)
+	n := 0
+	for u := range got {
+		n++
+		if u.Received.Before(before) || time.Since(u.Received) > time.Minute {
+			t.Errorf("update %d: Received is %v (taken after %v)", u.UpdateID, u.Received, before)
+		}
+	}
+	if n != 2 {
+		t.Fatalf("%d updates handled", n)
+	}
+}

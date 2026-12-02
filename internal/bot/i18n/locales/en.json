@@ -19,6 +19,8 @@
   "error.purchases_paused": "New purchases are temporarily unavailable. Please contact support.",
   "error.banned": "Your account is restricted. Contact support if you think this is a mistake.",
   "error.rate": "Too many requests. Please slow down a little.",
+  "error.no_answer": "⚠️ I could not answer that. Please try again, or open the main menu. (ref {ref})",
+  "trace.slow": "⏳ This is taking longer than {seconds} s and is still running.\n<code>{trail}</code>",
   "error.expired": "This menu has expired. Here is a fresh one.",
   "cancelled": "Cancelled.",
   "plans.title": "🛒 Choose a plan:",

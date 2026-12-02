@@ -2,7 +2,10 @@
 // uses, typed, with the token kept out of every error message.
 package tg
 
-import "strings"
+import (
+	"strings"
+	"time"
+)
 
 // User is a Telegram user or bot.
 type User struct {
@@ -231,6 +234,9 @@ type Update struct {
 	CallbackQuery    *CallbackQuery     `json:"callback_query,omitempty"`
 	PreCheckoutQuery *PreCheckoutQuery  `json:"pre_checkout_query,omitempty"`
 	MyChatMember     *ChatMemberUpdated `json:"my_chat_member,omitempty"`
+
+	// Received is when the bot took the update from Telegram (the dispatcher sets it): how long it waited for a worker is told from it.
+	Received time.Time `json:"-"`
 }
 
 // Sender returns the user who caused the update, or nil.

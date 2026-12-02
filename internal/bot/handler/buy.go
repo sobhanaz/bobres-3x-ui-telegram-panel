@@ -52,10 +52,13 @@ func (h *Handler) catalog(r *req, all bool) ([]*corev1.Plan, []*corev1.PlanGroup
 	if !all {
 		in.UserId = r.user.GetId()
 	}
+	r.note("catalog: asking core for the plans")
 	resp, err := h.core.ListPlans(r.ctx, in)
 	if err != nil {
+		r.note("catalog: core refused")
 		return nil, nil, err
 	}
+	r.note("catalog: core sent %d plans and %d groups", len(resp.GetPlans()), len(resp.GetGroups()))
 	if all {
 		return resp.GetPlans(), resp.GetGroups(), nil
 	}
@@ -121,17 +124,20 @@ func (h *Handler) showPlans(r *req) {
 		return
 	}
 	if len(ps) == 0 {
+		r.note("plans: none on sale")
 		r.show(r.t("plans.empty"), homeKeyboard(r))
 		return
 	}
 	sec := sectionPlans(ps, groups)
 	kb := &tg.Keyboard{}
 	if len(sec.groups) == 0 {
+		r.note("plans: %d on sale, no groups: the list", len(ps))
 		h.addPlans(r, kb, ps, func(p *corev1.Plan) string { return "plan:" + p.GetId() })
 		kb.Row(r.button("btn.home", "home"))
 		r.show(r.t("plans.title"), kb)
 		return
 	}
+	r.note("plans: %d on sale, %d groups with plans, %d without one: the groups", len(ps), len(sec.groups), len(sec.other))
 	for _, g := range sec.groups {
 		kb.Row(tg.CB(r.t("plans.group_button", "name", ellipsize(groupName(r, g), groupButtonWidth)), "pg:"+g.GetId()))
 	}

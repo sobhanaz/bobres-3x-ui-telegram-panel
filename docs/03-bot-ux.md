@@ -112,6 +112,34 @@ off; the video and the tutorial are sent only once the owner sets them (Settings
 sent is logged and left out, and the delivery is never retried because of it (it would send the link again). The event tells the bot whether the
 service is a free test or a reseller's (`trial`, `reseller` in `SubscriptionProvisionedEvent`).
 
+## An update that gets no answer
+
+A tap that shows nothing used to leave nothing behind: the handler returned, the log was silent and the customer was left
+looking at the chat. `Handle` (`internal/bot/handler/trace.go`) now keeps a **trail** for every update in a private chat: a
+few words for each step (the role, the route, the action, what was asked of core and what core sent) and a note for each call
+to Telegram that the update makes, with the message number or Telegram's error. The Telegram client the handler serves with
+counts what reaches the user's chat (`tracedTelegram`; the context of the update carries the trail, so the notifier's and
+the timers' calls are not counted). Then:
+
+- A **tap on the bottom menu or a command** that ends with nothing sent to the user is a Warn line
+  (`update ended without an answer`, with `action`, `update`, `user`, `ms`, `sent` and the `trail`) and gets an answer: *"I
+  could not answer that. Please try again, or open the main menu. (ref N)"* (`error.no_answer`), N being the update's id; a
+  staff member (owner, admin, support) also reads the trail in it. Every item of the menu and every command is tested to
+  answer, so a line like this is a bug to be found, not a normal thing.
+- An update that has not ended after **10 seconds** (`slowAfter`) is a Warn line, `update is slow`, with the trail so far,
+  which ends at the step it is in; a staff member gets it in their chat (`trace.slow`). An update that waited more than
+  5 seconds for a worker is `update waited for a worker`: the dispatcher stamps `Update.Received`, and the updates of one
+  user go to one worker, in order, so one stuck update holds the others of that worker.
+- A user over the **rate limit** (`limits.bot_per_10s`) is dropped as before, and now said: a Warn line once a minute for each
+  user, and a tap or a command is answered with `error.rate` once every 10 seconds (any other message is still not
+  answered). An update Telegram delivers again is `update skipped` at Info.
+- Every other update is one line: **Info** for a tap or a command, **Debug** for a button, a text or a photo (`update served`
+  with `action`, `ms`, `sent` and the trail).
+
+The Warn lines are kept by the System page's log tab, so the owner can read them in the dashboard. The runbook
+[A button gets no answer](runbooks/bot-button-no-answer.md) shows how to read a trail. A test that puts its own Telegram
+client in place of the handler's (`h.tg = spy`) gets no told silence, as nothing could be counted.
+
 ## Key flows
 **Buy:** plan list -> plan detail (price, GB, days) -> discount code (optional) -> payment method
 (wallet / card / Zarinpal / Stars / crypto) -> confirm -> pay -> delivery message (subscription link, QR, connect guide per platform).

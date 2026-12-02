@@ -47,6 +47,7 @@ status of each phase, and the [CHANGELOG](../CHANGELOG.md) for what each release
 | [Provisioning backlog](runbooks/provisioning-backlog.md) | Paid orders are not delivered |
 | [3x-ui down](runbooks/xui-down.md) | A 3x-ui server does not answer, or refuses its token |
 | [Bot token revoked](runbooks/bot-token-revoked.md) | The bot does not answer and Telegram rejects its token |
+| [A button gets no answer](runbooks/bot-button-no-answer.md) | A tap on the bottom menu or a command shows nothing while other buttons answer, or the bot says "I could not answer that" with a ref |
 | [Disk full](runbooks/disk-full.md) | Low disk, backups refused for space, the database cannot write |
 | [Backups not arriving](runbooks/backups-not-arriving.md) | No daily backup in Telegram, or a failed backup on the System page |
 | [Rotate secrets](runbooks/rotate-secrets.md) | A token, password or key leaked, or a scheduled rotation |

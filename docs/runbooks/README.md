@@ -9,6 +9,7 @@ runbook says how the problem shows, what to check (exact commands), how to fix i
 | [Provisioning backlog](provisioning-backlog.md) | Paid orders are not delivered: "Failed deliveries" on the Overview, the "Provisioning failed" alert |
 | [3x-ui down](xui-down.md) | A 3x-ui server shows "Not answering", or its token was refused |
 | [Bot token revoked](bot-token-revoked.md) | The bot does not answer and its log says Telegram rejected the token |
+| [A button gets no answer](bot-button-no-answer.md) | A tap on the bottom menu or a command shows nothing while other buttons answer, or the bot says "I could not answer that" with a ref |
 | [Disk full](disk-full.md) | Low disk in `bobres status`, backups refused for space, the database cannot write |
 | [Backups not arriving](backups-not-arriving.md) | No daily backup in the owner's Telegram, or the System page shows a failed backup |
 | [Rotate secrets](rotate-secrets.md) | A token, password or key leaked, or you rotate them on a schedule; the master key has its own command, `bobres rotate-key` |

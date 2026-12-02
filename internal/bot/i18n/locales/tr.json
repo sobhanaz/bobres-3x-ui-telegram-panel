@@ -19,6 +19,8 @@
   "error.purchases_paused": "Yeni satın alımlar geçici olarak kapalı. Lütfen destekle iletişime geçin.",
   "error.banned": "Hesabınız kısıtlandı. Bunun bir hata olduğunu düşünüyorsanız destekle iletişime geçin.",
   "error.rate": "Çok fazla istek gönderdiniz. Lütfen biraz yavaşlayın.",
+  "error.no_answer": "⚠️ Buna yanıt veremedim. Lütfen tekrar deneyin veya ana menüyü açın. (ref {ref})",
+  "trace.slow": "⏳ Bu işlem {seconds} saniyeden uzun sürdü ve hâlâ çalışıyor.\n<code>{trail}</code>",
   "error.expired": "Bu menünün süresi doldu. İşte yenisi.",
   "cancelled": "İptal edildi.",
   "plans.title": "🛒 Bir paket seçin:",

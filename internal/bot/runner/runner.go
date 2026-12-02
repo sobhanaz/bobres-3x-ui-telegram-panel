@@ -65,6 +65,7 @@ func (d *Dispatcher) Dispatch(u tg.Update) {
 		return // shutting down: Telegram redelivers what we did not confirm
 	}
 	d.received.Add(1)
+	u.Received = time.Now()
 	if u.PreCheckoutQuery != nil {
 		// Telegram cancels a payment whose pre-checkout is not answered within
 		// 10 s, so it must not wait behind a slow update of the same worker.

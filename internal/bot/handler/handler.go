@@ -137,6 +137,13 @@ type Handler struct {
 
 	// approvals is core's LoginApprovalService, where the taps on Approve and Deny go (loginapproval.go); nil until SetLoginApprovals.
 	approvals corev1.LoginApprovalServiceClient
+
+	// slowAfter is when an update that has not ended is said to be slow, and queueWarn how long one may wait for a worker before the log says it did
+	// (trace.go); fields so that a test can set them.
+	slowAfter, queueWarn time.Duration
+	// rateAt is when each user over the rate limit was last logged and answered, under rateMu.
+	rateMu sync.Mutex
+	rateAt map[int64]rateTimes
 }
 
 // New builds a Handler. limiter may be nil.
@@ -147,7 +154,8 @@ func New(core corev1.CoreServiceClient, t Telegram, st state.Store, cat *i18n.Ca
 	if cfg.Location == nil {
 		cfg.Location = defaultLocation()
 	}
-	h := &Handler{core: core, tg: t, state: st, cat: cat, limiter: limiter, cfg: cfg, log: log,
+	h := &Handler{core: core, tg: tracedTelegram{t}, state: st, cat: cat, limiter: limiter, cfg: cfg, log: log,
+		slowAfter: defaultSlowAfter, queueWarn: defaultQueueWarn, rateAt: map[int64]rateTimes{},
 		set: settings.New(), dropped: map[string]bool{}, gwMethods: map[string]methodsEntry{}, checkWait: defaultCheckWait,
 		profileKick: make(chan struct{}, 1), joinSem: make(chan struct{}, joinParallelAll), joinMissTTL: joinMissCacheTTL}
 	h.loadMenuLabels() // a tap is known as such before settings ever load
@@ -303,6 +311,12 @@ type req struct {
 	menu     state.SentMenu
 	menuErr  error
 	menuRead bool
+
+	// trail is what this update did (trace.go). action names what it asks for ("tap:buy", "cmd:/new", "cb:pay", "scene:receipt", "text"), and
+	// mustAnswer: it is a tap on the bottom menu or a command, which always answers; one that ends with nothing sent to the user is told.
+	trail      *trail
+	action     string
+	mustAnswer bool
 }
 
 func (r *req) t(key string, args ...any) string { return r.h.cat.T(r.lang, key, args...) }
@@ -435,6 +449,7 @@ func (r *req) fail(err error) {
 	default:
 		r.h.log.Warn("request failed", "user", r.from.ID, "code", st.Code().String(), "err", err)
 	}
+	r.note("failed: %s, answered with %s", st.Code(), key)
 	if r.cb != nil {
 		r.toast, r.alert = r.t(key), true
 		return
@@ -448,6 +463,11 @@ func (h *Handler) Handle(ctx context.Context, u tg.Update) {
 	from := u.Sender()
 	if from == nil || from.IsBot {
 		return
+	}
+	if !u.Received.IsZero() && h.queueWarn > 0 { // a slow handler of the same worker keeps the updates behind it waiting
+		if wait := time.Since(u.Received); wait > h.queueWarn {
+			h.log.Warn("update waited for a worker", "update", u.UpdateID, "wait_ms", wait.Milliseconds())
+		}
 	}
 	if u.PreCheckoutQuery != nil {
 		// Side-effect free and due within 10 seconds: no de-duplication, no rate limit.
@@ -466,6 +486,7 @@ func (h *Handler) Handle(ctx context.Context, u tg.Update) {
 		return
 	}
 	if first, err := h.state.Once(ctx, "upd:"+strconv.FormatInt(u.UpdateID, 10), 24*time.Hour); err == nil && !first {
+		h.log.Info("update skipped: it was handled already", "update", u.UpdateID)
 		return // Telegram re-delivered an update we already handled
 	}
 	r := &req{ctx: ctx, h: h, from: from, cb: u.CallbackQuery, msg: u.Message, textTap: u.CallbackQuery == nil}
@@ -479,6 +500,20 @@ func (h *Handler) Handle(ctx context.Context, u tg.Update) {
 		return // the bot only talks in private chats
 	}
 	r.chatID = r.msg.Chat.ID
+	// What this update does is noted as it goes, and told in the log however it ends (trace.go). Registered first, so it runs last.
+	tr := newTrail(u.UpdateID, r.chatID)
+	r.trail = tr
+	ctx = context.WithValue(ctx, trailKey{}, tr)
+	r.ctx = ctx
+	slow := h.slowAfter
+	if slow <= 0 {
+		slow = defaultSlowAfter
+	}
+	timer := time.AfterFunc(slow, func() { h.slowUpdate(tr) })
+	defer func() {
+		timer.Stop()
+		h.endTrace(r, tr)
+	}()
 	if cb := r.cb; cb != nil {
 		// Answered when served, even if r.cb was cleared on the way (a new
 		// user's menu comes as a new message).
@@ -501,14 +536,25 @@ func (h *Handler) Handle(ctx context.Context, u tg.Update) {
 	} else {
 		r.lang = i18n.Normalize(from.LanguageCode)
 	}
+	if r.user != nil {
+		r.note("role: %s", r.user.GetRole())
+		tr.setUser(r.isTeam(), r.lang)
+	} else {
+		r.note("role: no account yet")
+	}
+	if r.chatID != from.ID {
+		r.note("the chat is not the user's own") // the answer goes to the chat
+	}
 
 	if h.limiter != nil {
 		perTen := int(h.set.Int("limits.bot_per_10s", 20, 5, 200))
 		if ok, err := h.limiter.Allow(ctx, "bot:rl:"+strconv.FormatInt(from.ID, 10), 10*time.Second, perTen); err == nil && !ok {
+			r.note("rate limit: over %d in 10 s", perTen)
 			if r.cb != nil {
 				r.toast = r.t("error.rate")
 			}
-			return // a message over the limit stays unanswered
+			h.rateDropped(r, perTen) // said in the log; a tap or a command gets the limit as an answer; any other message stays unanswered
+			return
 		}
 	}
 	// Once the update is served (and its toast sent): the one question about product news, while the customer has not been asked and no
@@ -524,6 +570,7 @@ func (h *Handler) Handle(ctx context.Context, u tg.Update) {
 	}()
 
 	if h.gate(r) {
+		r.note("gate: maintenance, or the required channel, answered")
 		return // maintenance, or the user has not joined the channel
 	}
 	if r.user != nil && !r.held && !sendsMenu(r) {
@@ -539,6 +586,8 @@ func (h *Handler) Handle(ctx context.Context, u tg.Update) {
 
 func (h *Handler) routeCallback(r *req, data string) {
 	verb, _, _ := strings.Cut(data, ":")
+	r.action = "cb:" + verb
+	r.note("route: button %s", verb)
 	if verb == "jn" { // also before registering: then the language picker follows
 		h.onJoinCheck(r)
 		return
@@ -555,6 +604,7 @@ func (h *Handler) routeCallback(r *req, data string) {
 // the bottom menu (menuAction), so both pass the same role checks.
 func (h *Handler) dispatch(r *req, data string) {
 	verb, rest, _ := strings.Cut(data, ":")
+	r.note("dispatch: %s", verb)
 	switch verb {
 	case "lang":
 		h.onLanguage(r, rest)
@@ -697,16 +747,22 @@ func command(text string) (cmd, args string, ok bool) {
 
 func (h *Handler) routeMessage(r *req) {
 	if cmd, args, ok := command(r.msg.Text); ok {
+		r.action, r.mustAnswer = "cmd:"+cmd, true // a command always answers
+		r.note("route: command %s", cmd)
 		h.onCommand(r, cmd, args)
 		return
 	}
 	if r.user == nil {
+		r.action = "text"
+		r.note("route: no account yet, the language is asked")
 		h.askLanguage(r)
 		return
 	}
 	// A tap on the bottom menu, whatever the user was in the middle of: a
 	// label is never taken as an answer (a bank reference, a service name).
 	if data, ok := h.menuTap(r); ok {
+		r.action, r.mustAnswer = "tap:"+data, true // a tap on the bottom menu always answers
+		r.note("route: tap on the menu: %s", data)
 		// Let through only to go on with a ticket: Support, when there is
 		// an open one to show (not the prompt to start one).
 		if r.gated && (data != "support" || !h.hasOpenTicket(r)) {
@@ -722,17 +778,25 @@ func (h *Handler) routeMessage(r *req) {
 		h.log.Warn("state load failed", "err", err)
 	}
 	if st.Scene != "" {
+		r.action = "scene:" + st.Scene
+		r.note("route: scene %s", st.Scene)
 		h.onScene(r, st)
 		return
 	}
 	if file := r.msg.ImageFile(); file != "" { // a receipt, perhaps, after its step closed (latereceipt.go)
+		r.action = "late-receipt"
+		r.note("route: a picture outside any scene")
 		h.onLateReceipt(r, file, strings.TrimSpace(r.msg.Caption))
 		return
 	}
 	if replyToBot(r.msg) { // perhaps an answer to a staff reply
+		r.action = "ticket-reply"
+		r.note("route: a reply to a message of the bot")
 		h.onTicketReply(r)
 		return
 	}
+	r.action = "text"
+	r.note("route: text outside any scene")
 	h.notForSupport(r)
 }
 

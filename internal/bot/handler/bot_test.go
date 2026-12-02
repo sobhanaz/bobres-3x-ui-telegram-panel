@@ -404,6 +404,7 @@ func newWorldOpts(t *testing.T, owners []int64, opts ...testenv.Option) *world {
 	// couple of seconds, TestRequiredChatsAreNotAskedInAStorm), so a test that changes who is in a
 	// chat sees it at once.
 	h.joinMissTTL = 0
+	h.slowAfter = time.Hour // a slow machine must not make a test's staff user get the slow-update message (trace_test.go sets it where it is the point)
 	n := notify.New(stack.Core, ftg, cat, h.Settings(), owners, nil)
 	feed, err := eventbus.NewConsumer(eventbus.ConsumerConfig{
 		Source:     eventbus.NewGRPCSource(stack.Feed),

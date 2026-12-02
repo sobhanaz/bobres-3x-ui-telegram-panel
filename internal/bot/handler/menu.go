@@ -310,6 +310,8 @@ func (h *Handler) refreshMenu(r *req) {
 		return
 	}
 	if h.sendMenu(r, r.t("menu.keyboard")) {
+		r.note("menu: a fresh bottom menu sent first")
+		r.trail.notAnAnswer() // it comes ahead of the answer, and is not one
 		r.keep = true
 	}
 }
