@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/readme/hero.svg" alt="BOBRES: launch your own VPN store on Telegram, in one command. Live v0.29.0." width="100%">
+  <img src="docs/readme/hero.svg" alt="BOBRES: launch your own VPN store on Telegram, in one command. Live v0.29.1." width="100%">
 </p>
 
 <p align="center">
@@ -449,8 +449,8 @@ Run `sudo bobres` for the management menu, or use any item as a command. The hea
 <summary><b>The same menu as text (<code>sudo bobres</code>)</b></summary>
 
 ```text
-   n____n   BOBRES manager  bobres v0.29.0
-  ( o  o )  /opt/bobres  ·  shop.example.com  ·  version 0.29.0
+   n____n   BOBRES manager  bobres v0.29.1
+  ( o  o )  /opt/bobres  ·  shop.example.com  ·  version 0.29.1
    \_||_/   Store     running (9/9 services)
             License   Standard license, 214 days left
             HTTPS     auto, certificate expires in 79 days
@@ -786,7 +786,8 @@ at `https://<domain>/admin`
 
 ### 🚦 Status
 
-**Latest release: v0.29.0 (2026-12-01)**: a new service is delivered in one message (the QR code with the service's details, the config you choose and the
+**Latest release: v0.29.1 (2026-12-02)**: a reseller who buys a service gets the config in the delivery message too (it had only the link), and in
+**Which config to send on its own** you can pick the inbound by its port, such as `:8101`. v0.29.0 delivered a new service in one message (the QR code with the service's details, the config you choose and the
 subscription link under it), the bank tracking number of a card payment can be turned off, a wallet top-up can be approved for another amount, and the
 bot's bottom menu can be minimized. v0.28.0 let you choose which config a customer gets on its own after a purchase (a word of its name, such as
 Turkey), and read a service waiting for its first connection from the panel every 2 minutes. v0.27.0 priced the digital accounts of the
@@ -797,7 +798,7 @@ copy of the channel's first post with a View channel button), and a delivered se
 video and a tutorial after its link ([CHANGELOG.md](CHANGELOG.md)).
 
 Phases 0 to 7 of the plan are built and tested in CI ([docs/PLAN.md](docs/PLAN.md) §10). The first public release, v0.1.0,
-came out on 2026-10-14, and 30 stable releases have followed. Each one is signed, built for amd64 and arm64, and verified by the
+came out on 2026-10-14, and 31 stable releases have followed. Each one is signed, built for amd64 and arm64, and verified by the
 installer and by `bobres update`. Releases are tried in a Docker lab with two Ubuntu servers
 ([docs/11-staging-run.md](docs/11-staging-run.md)), and the vendor's own store runs every one of them.
 

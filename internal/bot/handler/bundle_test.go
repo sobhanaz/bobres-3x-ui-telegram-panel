@@ -97,3 +97,36 @@ func TestDeliveryClassicLayoutWhenSwitchedOff(t *testing.T) {
 		t.Fatalf("the ready text, the QR code and the config, each on its own: %v %v %v", ready, qr, config)
 	}
 }
+
+// A reseller who buys a service on credit, through the whole stack, gets the one message with the config in it (the fake panel's own config, from
+// the service's own subscription), and no video and no tutorial: those teach a customer, and a reseller's customers are the ones to teach.
+func TestResellerGetsTheConfigInTheOneMessage(t *testing.T) {
+	w, _ := helpWorld(t)
+	tut := w.addHelp(helpT("Connect on Android", "Open <b>v2rayNG</b>", helpLink("https://youtu.be/abc", "Watch", "تماشا")))
+	w.setInCore("delivery.video_post", "https://t.me/heisen_tutorial/12")
+	w.setInCore("delivery.tutorial", tut.ID)
+	w.reloadSettings()
+
+	rs := w.customer(1601, "rsl")
+	w.makeReseller(1601, 20, 10, 200_000)
+	rs.text("/menu")
+	rs.press("rs")
+	rs.press("rs:buy")
+	rs.press("rs:p:")
+	rs.text("Ali's phone")
+	rs.press("pay:w:")
+	rs.eventuallySees("Your service is ready")
+
+	var card *msg
+	for _, m := range w.tg.all(1601) {
+		if m.photo && strings.Contains(m.text, "Your service is ready") {
+			card = m
+		}
+	}
+	if card == nil || !strings.Contains(card.text, "Connection config") || !strings.Contains(card.text, "vless://") {
+		t.Fatalf("the reseller's one message has the config and the link: %+v", card)
+	}
+	if n := len(w.tg.copiedTo(1601)); n != 0 || rs.count("Connect on Android") != 0 {
+		t.Errorf("a reseller gets no video and no tutorial: %d copies, %d tutorials", n, rs.count("Connect on Android"))
+	}
+}

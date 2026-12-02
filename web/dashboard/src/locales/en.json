@@ -1926,7 +1926,7 @@
       "delivery": {
         "title": "After a purchase",
         "desc": "What the bot sends after it delivers a new service.",
-        "note": "After the service itself, the bot sends one direct config (the first of the service's configs, or the one you pick by a word of its name), then the tutorial video, then the tutorial. Renewals and services bought by resellers get none of it. Leave the video link or the tutorial empty and that part is not sent."
+        "note": "After the service itself, the bot sends one direct config (the first of the service's configs, or the one you pick by a word of its name or by its port, such as :8101), then the tutorial video, then the tutorial. Renewals get none of it, and a reseller who buys a service gets only the config. Leave the video link or the tutorial empty and that part is not sent."
       }
     },
     "field": {
@@ -2297,7 +2297,7 @@
         },
         "config_match": {
           "label": "Which config to send on its own",
-          "help": "Words to look for in a config's name, separated by commas, for example: turkey, 🇹🇷. The config's name is what the panel shows for it (the inbound's remark and the client's name). The bot sends the first config whose name has one of the words, on its own after the subscription link. Empty, or no config matches: the first config is sent."
+          "help": "Words to look for in a config's name, separated by commas, for example: turkey, 🇹🇷. The config's name is what the panel shows for it (the inbound's remark and the client's name). To pick an inbound by its port, write the port with a colon, for example: :8101 (a config's link has the port, not the inbound's id). The bot sends the first config that has one of the words or ports, in the message with the subscription link (or on its own after it). Empty, or no config matches: the first config is sent."
         },
         "video_post": {
           "label": "Tutorial video (link to a post)",

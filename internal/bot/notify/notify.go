@@ -1298,24 +1298,29 @@ const (
 // sendBundle follows the ready message and the QR code of a new service with what helps a customer connect: one direct config (the first of
 // the service's configs, in a code span to tap and copy), the tutorial video (a post of the owner's channel, copied into the chat) and the
 // tutorial of the Tutorials section that the owner picked. It goes to a customer who bought a service, and to one who took the free test while
-// the store wants it (delivery.bundle_trial); never to a reseller, and never when the owner has switched it off. Each part is best effort,
-// logged and left out when it fails: the link is already with the customer, and the event must not come back to send it again.
+// the store wants it (delivery.bundle_trial), and never when the owner has switched it off. A reseller who buys a service gets the direct config
+// too, but not the video and the tutorial (configOn). Each part is best effort, logged and left out when it fails: the link is already with the
+// customer, and the event must not come back to send it again.
 // configSent is true when the config already went in the one message (sendCard), so it is not sent again on its own.
 func (n *Notifier) sendBundle(ctx context.Context, lang string, e events.SubscriptionProvisionedEvent, links *corev1.SubscriptionLinks, configSent bool) {
-	if !n.bundleOn(e) {
+	if !n.configOn(e) {
 		return
 	}
 	if !configSent {
 		n.sendDirectConfig(ctx, lang, e, links)
 	}
+	if e.Reseller { // the video and the tutorial teach a customer to connect: a reseller has customers of their own to teach
+		return
+	}
 	n.sendTutorialVideo(ctx, e)
 	n.sendTutorial(ctx, lang, e)
 }
 
-// bundleOn: the service brings a direct config, the video and the tutorial. A reseller never gets them, nor does anyone when the owner switched
-// the bundle off, nor the free test when the owner left it out.
-func (n *Notifier) bundleOn(e events.SubscriptionProvisionedEvent) bool {
-	return !e.Reseller && n.set.Bool(setDeliveryBundle, true) && (!e.Trial || n.set.Bool(setDeliveryBundleTrial, true))
+// configOn: the service brings a direct config, to a customer and to a reseller alike (a reseller who buys a service sees the config that
+// the service's link carries, as a customer does). Nobody gets it when the owner switched the bundle off, nor does the free test when the owner
+// left it out.
+func (n *Notifier) configOn(e events.SubscriptionProvisionedEvent) bool {
+	return n.set.Bool(setDeliveryBundle, true) && (!e.Trial || n.set.Bool(setDeliveryBundleTrial, true))
 }
 
 // sendCard delivers a new service in one message like the other bots do: the QR code as a photo, with the service's details, the direct config
@@ -1358,7 +1363,7 @@ func (n *Notifier) sendCard(ctx context.Context, lang string, e events.Subscript
 	if i18n.TextLength(caption) > i18n.MaxCaption {
 		return false, false
 	}
-	if configs := links.GetConfigLinks(); len(configs) > 0 && n.bundleOn(e) {
+	if configs := links.GetConfigLinks(); len(configs) > 0 && n.configOn(e) {
 		if full := build(pickConfig(configs, n.set.Get(setDeliveryConfigMatch))); i18n.TextLength(full) <= i18n.MaxCaption {
 			caption, withConfig = full, true
 		}

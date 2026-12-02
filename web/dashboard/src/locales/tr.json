@@ -1926,7 +1926,7 @@
       "delivery": {
         "title": "Satın alma sonrası",
         "desc": "Bot yeni bir hizmeti teslim ettikten sonra ne gönderir.",
-        "note": "Hizmetin kendisinden sonra bot bir doğrudan yapılandırma (hizmetin ilk yapılandırması veya adındaki bir kelimeyle seçtiğiniz), ardından eğitim videosunu, ardından eğitimi gönderir. Yenilemeler ve bayilerin satın aldığı hizmetler bunlardan hiçbirini almaz. Video bağlantısını veya eğitimi boş bırakırsanız o kısım gönderilmez."
+        "note": "Hizmetin kendisinden sonra bot bir doğrudan yapılandırma (hizmetin ilk yapılandırması veya adındaki bir kelimeyle ya da bağlantı noktasıyla, örneğin :8101, seçtiğiniz), ardından eğitim videosunu, ardından eğitimi gönderir. Yenilemeler bunlardan hiçbirini almaz; hizmet satın alan bayi yalnızca yapılandırmayı alır. Video bağlantısını veya eğitimi boş bırakırsanız o kısım gönderilmez."
       }
     },
     "field": {
@@ -2297,7 +2297,7 @@
         },
         "config_match": {
           "label": "Hangi yapılandırma tek başına gönderilsin",
-          "help": "Yapılandırmanın adında aranacak kelimeler, virgülle ayrılmış; örneğin: turkey, 🇹🇷. Yapılandırmanın adı, panelin onun için gösterdiği addır (inbound açıklaması ve istemci adı). Bot, adında bu kelimelerden biri geçen ilk yapılandırmayı abonelik bağlantısından sonra tek başına gönderir. Boşsa veya hiçbiri uymazsa ilk yapılandırma gönderilir."
+          "help": "Yapılandırmanın adında aranacak kelimeler, virgülle ayrılmış; örneğin: turkey, 🇹🇷. Yapılandırmanın adı, panelin onun için gösterdiği addır (inbound açıklaması ve istemci adı). Bir inbound'u bağlantı noktasıyla seçmek için noktayı iki nokta ile yazın; örneğin: :8101 (yapılandırma bağlantısında inbound'un kimliği değil, bağlantı noktası bulunur). Bot, bu kelimelerden veya bağlantı noktalarından birine sahip ilk yapılandırmayı abonelik bağlantısıyla aynı mesajda (veya ardından tek başına) gönderir. Boşsa veya hiçbiri uymazsa ilk yapılandırma gönderilir."
         },
         "video_post": {
           "label": "Eğitim videosu (gönderi bağlantısı)",

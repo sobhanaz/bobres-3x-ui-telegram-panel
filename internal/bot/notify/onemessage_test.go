@@ -179,14 +179,13 @@ func TestOneMessageConfigTooLongForTheCaption(t *testing.T) {
 	}
 }
 
-// The config is for a customer's purchase (and the free test while the store wants it), never for a reseller and never when the owner switched the
-// bundle off: the message is the same without it, and no config follows.
+// The config is for a purchase (and the free test while the store wants it), never when the owner switched the bundle off: the message is the
+// same without it, and no config follows.
 func TestOneMessageWithoutTheConfig(t *testing.T) {
 	for name, c := range map[string]struct {
 		settings map[string]string
 		change   func(*events.SubscriptionProvisionedEvent)
 	}{
-		"reseller":       {nil, func(e *events.SubscriptionProvisionedEvent) { e.Reseller = true }},
 		"bundle off":     {map[string]string{"delivery.bundle": "false"}, func(*events.SubscriptionProvisionedEvent) {}},
 		"trial left out": {map[string]string{"delivery.bundle_trial": "false"}, func(e *events.SubscriptionProvisionedEvent) { e.Trial = true }},
 	} {
@@ -286,5 +285,31 @@ func TestOneMessageToACustomerWhoBlockedTheBot(t *testing.T) {
 	}
 	if !reflect.DeepEqual(bc.blocked, []int64{adminTG}) {
 		t.Errorf("the block is recorded in core: %v", bc.blocked)
+	}
+}
+
+// A reseller who buys a service gets the config in the one message too, under the name they gave the service, and neither the video nor the
+// tutorial: a reseller's customers are the ones to teach.
+func TestOneMessageForAReseller(t *testing.T) {
+	n, _, tgf, set := cardNotifier(t)
+	set.Replace(map[string]string{"delivery.config_match": ":443", "delivery.video_post": "https://t.me/heisen_tutorial/12", "delivery.tutorial": tutorialID})
+	e := cardPurchase()
+	e.Reseller, e.Label = true, "Ali's phone"
+	deliver(t, n, e)
+
+	if order := tgf.takeOrder(); !reflect.DeepEqual(order, []string{"photo"}) {
+		t.Fatalf("only the one message, no video and no tutorial: %v", order)
+	}
+	p := tgf.takePhotos()
+	if len(p) != 1 || !strings.Contains(p[0].caption, "Connection config") || !strings.Contains(p[0].caption, "Germany-abc") ||
+		!strings.Contains(p[0].caption, "https://sub.example.com/sub/x") || !strings.Contains(strings.SplitN(p[0].caption, "\n", 2)[0], "Ali") {
+		t.Errorf("the reseller's message: %+v", p)
+	}
+
+	// With the owner's switch off, a reseller gets no config either.
+	set.Replace(map[string]string{"delivery.bundle": "false"})
+	deliver(t, n, e)
+	if p := tgf.takePhotos(); len(p) != 1 || strings.Contains(p[0].caption, "Connection config") {
+		t.Errorf("the bundle switched off: %+v", p)
 	}
 }
