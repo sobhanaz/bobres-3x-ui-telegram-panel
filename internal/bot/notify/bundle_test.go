@@ -158,8 +158,8 @@ func TestDeliveryBringsTheVideoAndTheTutorial(t *testing.T) {
 	}
 }
 
-// The owner can switch it all off, and the free test has a switch of its own; a reseller never gets it, and a service of a bulk purchase is
-// announced in the bulk's one message.
+// The owner can switch it all off, and the free test has a switch of its own; a reseller gets the config but not the video and the tutorial, and
+// a service of a bulk purchase is announced in the bulk's one message.
 func TestWhoGetsTheBundle(t *testing.T) {
 	n, _, tgf, set := bundleNotifier(t)
 	set.Replace(map[string]string{"delivery.video_post": "https://t.me/heisen_tutorial/12", "delivery.tutorial": tutorialID})
@@ -184,10 +184,15 @@ func TestWhoGetsTheBundle(t *testing.T) {
 		t.Errorf("a purchase is not held back by the free test's switch: %d messages", got)
 	}
 
+	// a reseller gets the config, and neither the video nor the tutorial
 	reseller := purchase()
 	reseller.Reseller = true
-	if got := count(reseller); got != 1 {
-		t.Errorf("a reseller: %d messages", got)
+	deliver(t, n, reseller)
+	if copies := tgf.takeCopies(); len(copies) != 0 {
+		t.Errorf("a reseller gets no video: %+v", copies)
+	}
+	if got := tgf.take(); len(got) != 2 || !strings.Contains(got[1].text, "Direct config") || strings.Contains(got[1].text, "Connect on Android") {
+		t.Errorf("a reseller gets the ready message and the config: %+v", got)
 	}
 
 	set.Replace(map[string]string{"delivery.bundle": "false", "delivery.video_post": "https://t.me/heisen_tutorial/12", "delivery.tutorial": tutorialID})

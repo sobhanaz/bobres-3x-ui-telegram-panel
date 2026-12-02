@@ -8,6 +8,15 @@ All notable changes to BOBRES are written here. The format follows
 
 What comes next is in [docs/ROADMAP.md](docs/ROADMAP.md).
 
+### Updating
+- No database migration. The bot changes, and so do the dashboard and the help texts of two core settings, so update core and the bot together (`bobres update` does that).
+
+### Added
+- **Pick the inbound of the config by its port.** In **Settings > After a purchase > Which config to send on its own** a word that is a colon and digits, such as `:8101`, picks the first config that connects to that port: a share link has the inbound's port, not its id in the panel, so an inbound known as "id 37, port 8101" is `:8101`. Words of the config's name (`turkey`) still work, and both can be mixed (`turkey, :8101`).
+
+### Changed
+- **A reseller who buys a service gets the config too.** The delivery message of a reseller's service had only the subscription link: the direct config was for customers. A reseller now gets the config (the one the words or ports pick) in the one message, like a customer; the tutorial video and the tutorial still go to customers only. `delivery.bundle` off still turns the config off for everyone.
+
 ## [0.29.0] — 2026-12-01
 
 **A new service is delivered in one message, the bank tracking number of a card payment is optional, a wallet top-up can be approved for another amount, and the bot's bottom menu can be minimized.** No database migration; the bot, core, the payments service and the dashboard change (the update does that).

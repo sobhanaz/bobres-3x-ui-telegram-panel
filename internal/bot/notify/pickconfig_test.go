@@ -2,6 +2,7 @@ package notify
 
 import (
 	"encoding/base64"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -85,5 +86,64 @@ func TestDeliverySendsTheMatchingConfig(t *testing.T) {
 	deliver(t, n, purchase())
 	if got := tgf.take(); len(got) != 2 || !strings.Contains(got[1].text, "Germany-abc") {
 		t.Errorf("no setting: %+v", got)
+	}
+}
+
+// vmessLinkOnPort is a vmess link whose payload has the port as a number (some panels write a string, some a number).
+func vmessLinkOnPort(ps string, port int) string {
+	return "vmess://" + base64.StdEncoding.EncodeToString([]byte(`{"v":"2","ps":"`+ps+`","add":"h.example","port":`+strconv.Itoa(port)+`,"id":"u"}`))
+}
+
+// A config's port is what comes after the host of its link, or the port of a vmess payload.
+func TestConfigPort(t *testing.T) {
+	for _, c := range []struct{ link, want string }{
+		{"vless://u@h.example:8101?type=tcp&security=tls#turkey-tcp-tls", "8101"},
+		{"trojan://p@h.example:8102#Germany%201", "8102"},
+		{"ss://YWVzOnB3@h.example:8388#n", "8388"},
+		{"vless://u@[2001:db8::1]:8443?type=tcp#v6", "8443"},
+		{"vless://u@h.example?type=tcp#no-port", ""},
+		{"vless://u@h.example:443#%zz", "443"}, // a name with an invalid escape does not hide the port
+		{vmessLink("string-port"), "443"},
+		{vmessLinkOnPort("number-port", 8103), "8103"},
+		{strings.TrimRight(vmessLinkOnPort("unpadded", 8104), "="), "8104"},
+		{"vmess://not-base64!", ""},
+		{"", ""},
+	} {
+		if got := configPort(c.link); got != c.want {
+			t.Errorf("configPort(%q) = %q, want %q", c.link, got, c.want)
+		}
+	}
+}
+
+// A word with a colon and digits picks the config that connects to that port: the inbound the owner knows by its port (the panel's id of an
+// inbound is in no link). Names still work beside it, and the first config wins when no word fits.
+func TestPickConfigByPort(t *testing.T) {
+	de := "vless://u@de.example:443?type=tcp#Germany-abc"
+	tr := "vless://u@tr.example:8101?type=tcp&security=tls#turkey-tcp-tls-abc"
+	other := "trojan://p@h.example:8102#Other"
+	nl := vmessLinkOnPort("Netherlands-abc", 8103)
+	all := []string{de, tr, other, nl}
+
+	for _, c := range []struct {
+		match string
+		want  string
+	}{
+		{":8101", tr},
+		{" :8101 ", tr},
+		{":8102", other},
+		{":8103", nl},         // a vmess link, its port a number
+		{":9999", de},         // no config on it: the first
+		{"8101", de},          // no colon: a word of the name, and no name has it
+		{":81o1", de},         // not a port, and no name has it
+		{":", de},             // nothing after the colon
+		{":123456", de},       // more than a port has
+		{"turkey, :8102", tr}, // the first config that has any of the words: Turkey comes before the other
+		{":8102, turkey", tr}, // the order of the words does not matter, the order of the configs does
+		{"france, :8103", nl}, // a word that fits nothing is skipped
+		{"،:8102،", other},    // Persian commas
+	} {
+		if got := pickConfig(all, c.match); got != c.want {
+			t.Errorf("pickConfig(match %q) = %q, want %q", c.match, got, c.want)
+		}
 	}
 }

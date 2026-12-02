@@ -88,8 +88,8 @@ copy, with the buttons My services and Open page (`sub.card`, `sub.card_plan`, `
 a config that does not fit there follows as a message of its own (`sub.config_direct`). When even the details and the link do not fit, the QR code
 is missing, or Telegram refuses the photo, the **classic layout** takes over, and it is what `delivery.one_message` switched off always gives: the
 ready text with the link and the buttons, then the QR code, then the direct config, each a message of its own. The config is in the one message
-only for a service that brings it (the rules below): a reseller's service, a free test the owner left out, or a store with `delivery.bundle` off
-gets the one message without it.
+only for a service that brings it (the rules below): a free test the owner left out, or a store with `delivery.bundle` off, gets the one message
+without it. A **reseller** who buys a service gets the config too (earlier releases gave a reseller's service only the link).
 
 What follows the one message, or the ready text and the QR code of the classic layout, helps a customer connect, in this order:
 1. **A direct config**: one of the service's configs, in a code span to tap and copy, for apps that want a config and not a subscription link;
@@ -98,13 +98,16 @@ What follows the one message, or the ready text and the QR code of the classic l
    the owner picks with `delivery.config_match`: words (comma separated, any case, such as `turkey, 🇹🇷`) looked for in each config's name (the text after
    the `#` of its link; a vmess link's `ps`), and the first config whose name has one of them is sent; with none, or when none matches, the first.
    The names are what the panel shows: the inbound's remark and the client's name, so a word such as `turkey` finds the customer's **own** client on
-   the `turkey-tcp-tls` inbound. Left out when the service has no config, or when it is too long for one message.
+   the `turkey-tcp-tls` inbound. A word that is a colon and digits (`:8101`) names a **port** instead: the first config whose link connects to that
+   port (the host's port of a vless, trojan, ss or hysteria link, the `port` of a vmess payload) is the one. A share link has the inbound's port and
+   no id, so an inbound the owner knows as "id 37, port 8101" is `:8101`. Left out when the service has no config, or when it is too long for one message.
 2. **The tutorial video**: the owner's post (`delivery.video_post`, a `https://t.me/<channel>/<n>` link) copied into the chat, so the video plays there.
 3. **A tutorial** (`delivery.tutorial`): the tutorial of the Tutorials section that the owner picked, sent as that section shows it: its text, and a
    button for each https link it has. One that is gone or switched off is left out.
 
-It is for a service a customer **bought** and, while `delivery.bundle_trial` is on, for the **free test**; never for a renewal, a traffic package, a
-reseller's purchase or a service of a bulk purchase (its links come in the bulk's one message). `delivery.bundle` (on by default) switches all of it
+It is for a service a customer **bought** and, while `delivery.bundle_trial` is on, for the **free test**; never for a renewal, a traffic package or a
+service of a bulk purchase (its links come in the bulk's one message). A **reseller's** purchase gets the direct config, and not the video and the
+tutorial, which teach a customer to connect (a reseller has customers of their own to teach). `delivery.bundle` (on by default) switches all of it
 off; the video and the tutorial are sent only once the owner sets them (Settings > After a purchase). Every part is best effort: one that cannot be
 sent is logged and left out, and the delivery is never retried because of it (it would send the link again). The event tells the bot whether the
 service is a free test or a reseller's (`trial`, `reseller` in `SubscriptionProvisionedEvent`).

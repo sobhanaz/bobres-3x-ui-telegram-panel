@@ -466,7 +466,7 @@ describe('the Settings page', () => {
     const card = await boot('en', state, calls)
     expect(text(card.querySelector('h2'))).toBe('After a purchase')
     expect(text(card)).toContain(en.settings.group.delivery.desc)
-    expect(text(card)).toContain('Renewals and services bought by resellers get none of it.')
+    expect(text(card)).toContain('a reseller who buys a service gets only the config')
     for (const key of ['one_message', 'bundle', 'bundle_trial', 'video_post', 'tutorial']) {
       const field = (document.getElementById('setting-delivery-' + key.replace('_', '-')) as HTMLElement).closest('.field') as HTMLElement
       expect(text(field.querySelector('.label')), key).toBe(en.settings.field.delivery[key as 'bundle'].label)
