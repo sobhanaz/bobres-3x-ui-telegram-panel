@@ -8,6 +8,10 @@ All notable changes to BOBRES are written here. The format follows
 
 What comes next is in [docs/ROADMAP.md](docs/ROADMAP.md).
 
+## [0.29.1] — 2026-12-02
+
+**A reseller who buys a service gets the config in the delivery message too, and the config can be picked by its inbound's port.** No database migration; the bot, the dashboard and the help texts of core change (the update does that).
+
 ### Updating
 - No database migration. The bot changes, and so do the dashboard and the help texts of two core settings, so update core and the bot together (`bobres update` does that).
 
