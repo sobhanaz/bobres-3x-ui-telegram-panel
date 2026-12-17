@@ -6,6 +6,12 @@ All notable changes to BOBRES are written here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- A plan whose chosen inbounds are all gone or turned off on its panels is no longer sold: the bot, the Mini App and
+  bulk purchases say the plan is unavailable instead of taking the money and failing to deliver the service. A panel
+  that does not answer does not stop sales.
+
 What comes next is in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## [0.29.1] — 2026-12-02

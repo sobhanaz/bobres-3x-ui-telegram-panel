@@ -168,6 +168,9 @@ func (s *Service) prepareBulk(ctx context.Context, u *store.User, planID string,
 	if err != nil {
 		return nil, 0, err
 	}
+	if err := s.checkPlanInbounds(ctx, plan); err != nil {
+		return nil, 0, err
+	}
 	unit, err := s.priceFor(ctx, u, plan)
 	if err != nil {
 		return nil, 0, err

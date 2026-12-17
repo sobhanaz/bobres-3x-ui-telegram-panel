@@ -224,6 +224,7 @@ func setup(rt *app.Runtime) error {
 	rt.OnClose(func() { _ = provConn.Close() })
 	prov := provisionerclient.New(provisionerv1.NewProvisionerServiceClient(provConn))
 	csrv.SetProvisioner(prov)
+	dom.SetInbounds(prov) // a plan whose inbounds are all gone from its panels is not sold
 
 	// The dashboard (/admin) and its API (/api/v1), behind Caddy.
 	var (
