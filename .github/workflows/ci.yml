@@ -172,7 +172,8 @@ jobs:
 
   docker:
     name: Docker images + compose + e2e install
-    runs-on: ubuntu-latest
+    # The 26.04 runner image already has something on port 443, which the gateway needs (2026-12-23).
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7
