@@ -243,6 +243,25 @@ func TestReminderSchedule(t *testing.T) {
 	}
 }
 
+// Warned at 80%, warned again when the use passes 95%, and not a third time.
+func TestSecondTrafficWarning(t *testing.T) {
+	svc, s := testService(t)
+	ctx := context.Background()
+	_, sub, fp, _ := delivered(t, svc, s, 4302, planWithLimits(t, s, 30, 100<<30))
+	uw := svc.NewUsageWorker(fp, nil)
+	uw.Every = -time.Hour
+	exp := time.Now().Add(10 * 24 * time.Hour).Unix()
+	for _, c := range []struct{ used, want int }{{85, 1}, {90, 1}, {96, 2}, {99, 2}} {
+		fp.setUsage(sub.ID, Usage{UsedBytes: int64(c.used) << 30, TotalBytes: 100 << 30, ExpiresAt: exp, Enabled: true})
+		if _, err := uw.SyncDue(ctx); err != nil {
+			t.Fatal(err)
+		}
+		if n := len(outboxEvents(t, s, events.SubscriptionReminder)); n != c.want {
+			t.Fatalf("at %d%%: %d warnings, want %d", c.used, n, c.want)
+		}
+	}
+}
+
 func TestUsageWorkerSyncsAndReminds(t *testing.T) {
 	svc, s := testService(t)
 	ctx := context.Background()

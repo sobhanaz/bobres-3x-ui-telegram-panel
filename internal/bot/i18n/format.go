@@ -282,6 +282,13 @@ func Bytes(lang string, b int64) string {
 	return Digits(lang, s) + " " + sizeUnits[Normalize(lang)][1]
 }
 
+// UsedBytes is Bytes for traffic already used: cut, not rounded, to the shown
+// tenth, so 59.97 GB of a 60 GB quota does not read as all of it.
+func UsedBytes(lang string, b int64) string {
+	tenths := int64(float64(b) / float64(1<<30) * 10)
+	return Bytes(lang, tenths*(1<<30)/10)
+}
+
 // sizeUnits are MB and GB in each language.
 var sizeUnits = map[string][2]string{
 	"fa": {"مگابایت", "گیگابایت"},

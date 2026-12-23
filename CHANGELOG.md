@@ -6,6 +6,13 @@ All notable changes to BOBRES are written here. The format follows
 
 ## [Unreleased]
 
+### Added
+- A second traffic warning when a service passes 95% of its traffic, with the renew and add-traffic buttons (the first is still at 80%).
+
+### Fixed
+- The bot no longer rounds used traffic up: 59.97 GB of 60 GB reads "59.9", not "60.0".
+- A service that has used 95% of its traffic is read from the panel every 2 minutes instead of 10, so the "traffic used up" message comes sooner.
+
 What comes next is in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## [0.29.1] — 2026-12-02
