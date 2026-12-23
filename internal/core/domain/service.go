@@ -108,6 +108,8 @@ type Service struct {
 	approvals loginApprovalState
 	// renames remembers which servers rename their clients (config_names.go).
 	renames renameCache
+	// inbounds lists the panels' inbounds, so a plan whose inbounds are all gone is not sold (plan_inbounds.go).
+	inbounds InboundLister
 }
 
 // New builds a Service publishing to core's outbox.
@@ -235,6 +237,9 @@ func (s *Service) CreateOrder(ctx context.Context, p CreateOrderParams) (*store.
 			return nil, err
 		}
 		if err := s.requireReseller(ctx, gate, u, p.IdempotencyKey); err != nil {
+			return nil, err
+		}
+		if err := s.checkPlanInbounds(ctx, plan); err != nil {
 			return nil, err
 		}
 	}
