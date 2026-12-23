@@ -49,9 +49,9 @@ func (h *Handler) showFound(r *req, s *corev1.Subscription, secret string) {
 	used, total := s.GetTrafficUsedBytes(), s.GetTrafficTotalBytes()
 	switch {
 	case total > 0:
-		text += "\n" + r.t("sub.usage", "used", i18n.Bytes(r.lang, used), "total", i18n.Bytes(r.lang, total), "bar", usageBar(used, total))
+		text += "\n" + r.t("sub.usage", "used", i18n.UsedBytes(r.lang, used), "total", i18n.Bytes(r.lang, total), "bar", usageBar(used, total))
 	case used > 0:
-		text += "\n" + r.t("sub.usage_unlimited", "used", i18n.Bytes(r.lang, used))
+		text += "\n" + r.t("sub.usage_unlimited", "used", i18n.UsedBytes(r.lang, used))
 	}
 	kb := &tg.Keyboard{}
 	if renewable(s) {

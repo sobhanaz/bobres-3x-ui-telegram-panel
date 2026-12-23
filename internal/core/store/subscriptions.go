@@ -367,13 +367,15 @@ func (s *Store) ApplySubscriptionLimits(ctx context.Context, q querier, id strin
 // sync is older than missingOlderThan, which is earlier than olderThan.
 // A service waiting for its first connection (first_use_days set, no end date) is due once its last sync is older
 // than waitingOlderThan, which is later than olderThan: the panel starts its days at that connection, and the customer
-// who just connected should see them start soon. Disabled ones are left alone.
+// who just connected should see them start soon. So is a running service that has used 95% of its traffic: the panel
+// cuts it off at the limit, and the message should follow soon. Disabled ones are left alone.
 func (s *Store) DueUsageSync(ctx context.Context, q querier, olderThan, missingOlderThan, waitingOlderThan time.Time, limit int) ([]Subscription, error) {
 	rows, err := q.Query(ctx, `SELECT `+subscriptionCols+` FROM core.subscriptions
 		WHERE status IN ('active', 'expiring_soon', 'expired', 'depleted') AND server_id IS NOT NULL
 		  AND (last_synced_at IS NULL OR last_synced_at < CASE
 		        WHEN panel_missing_since IS NOT NULL THEN $3::timestamptz
 		        WHEN first_use_days IS NOT NULL AND expires_at IS NULL THEN $4::timestamptz
+		        WHEN status IN ('active', 'expiring_soon') AND traffic_used_bytes >= traffic_total_bytes * 0.95 THEN $4::timestamptz
 		        ELSE $1::timestamptz END)
 		ORDER BY last_synced_at NULLS FIRST LIMIT $2`, olderThan, limit, missingOlderThan, waitingOlderThan)
 	if err != nil {

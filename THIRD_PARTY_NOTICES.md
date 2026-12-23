@@ -27,12 +27,12 @@ Every module with a package linked into one of the release binaries (`bobres`, `
 | github.com/skip2/go-qrcode | v0.0.0-20200617195104-da1b6568686e | MIT | Copyright (c) 2014 Tom Harwood |
 | go.uber.org/atomic | v1.12.0 | MIT | Copyright (c) 2016 Uber Technologies, Inc |
 | go.uber.org/multierr | v1.11.0 | MIT | Copyright (c) 2017-2021 Uber Technologies, Inc |
-| golang.org/x/crypto | v0.58.0 | BSD-3-Clause | Copyright 2009 The Go Authors |
-| golang.org/x/net | v0.61.0 | BSD-3-Clause | Copyright 2009 The Go Authors |
-| golang.org/x/sync | v0.24.0 | BSD-3-Clause | Copyright 2009 The Go Authors |
-| golang.org/x/sys | v0.49.0 | BSD-3-Clause | Copyright 2009 The Go Authors |
-| golang.org/x/term | v0.47.0 | BSD-3-Clause | Copyright 2009 The Go Authors |
-| golang.org/x/text | v0.43.0 | BSD-3-Clause | Copyright 2009 The Go Authors |
+| golang.org/x/crypto | v0.60.0 | BSD-3-Clause | Copyright 2009 The Go Authors |
+| golang.org/x/net | v0.64.0 | BSD-3-Clause | Copyright 2009 The Go Authors |
+| golang.org/x/sync | v0.25.0 | BSD-3-Clause | Copyright 2009 The Go Authors |
+| golang.org/x/sys | v0.50.0 | BSD-3-Clause | Copyright 2009 The Go Authors |
+| golang.org/x/term | v0.48.0 | BSD-3-Clause | Copyright 2009 The Go Authors |
+| golang.org/x/text | v0.44.0 | BSD-3-Clause | Copyright 2009 The Go Authors |
 | google.golang.org/genproto/googleapis/rpc | v0.0.0-20261005182115-fad411399dd8 | Apache-2.0 | Copyright 2026 Google LLC |
 | google.golang.org/grpc | v1.84.0 | Apache-2.0 | Copyright 2014 gRPC authors |
 | google.golang.org/protobuf | v1.36.12 | BSD-3-Clause | Copyright (c) 2018 The Go Authors. All rights reserved |
@@ -47,9 +47,9 @@ are not part of the bundle.
 |---|---|---|---|
 | @fontsource/inter | 5.3.0 | OFL-1.1 | Copyright 2016 The Inter Project Authors (https://github.com/rsms/inter) |
 | @fontsource/vazirmatn | 5.3.0 | OFL-1.1 | Copyright 2015 The Vazirmatn Project Authors (https://github.com/rastikerdar/vazirmatn) |
-| @intlify/core-base | 11.4.16 | MIT | Copyright (c) 2020 kazuya kawaguchi |
-| @intlify/message-compiler | 11.4.16 | MIT | Copyright (c) 2020 kazuya kawaguchi |
-| @intlify/shared | 11.4.16 | MIT | Copyright (c) 2020 kazuya kawaguchi |
+| @intlify/core-base | 11.5.3 | MIT | Copyright (c) 2020 kazuya kawaguchi |
+| @intlify/message-compiler | 11.5.3 | MIT | Copyright (c) 2020 kazuya kawaguchi |
+| @intlify/shared | 11.5.3 | MIT | Copyright (c) 2020 kazuya kawaguchi |
 | @primeuix/styled | 0.7.4 | MIT | Copyright (c) 2025 PrimeTek |
 | @primeuix/styles | 2.0.3 | MIT | Copyright (c) 2025 PrimeTek |
 | @primeuix/themes | 1.2.5 | MIT | Copyright (c) 2025 PrimeTek |
@@ -64,7 +64,7 @@ are not part of the bundle.
 | primeicons | 7.0.0 | MIT | Copyright (c) 2018-2021 PrimeTek |
 | primevue | 4.5.5 | MIT | Copyright (c) 2018-2025 PrimeTek |
 | vue | 3.5.43 | MIT | Copyright (c) 2018-present, Yuxi (Evan) You |
-| vue-i18n | 11.4.16 | MIT | Copyright (c) 2020 kazuya kawaguchi |
+| vue-i18n | 11.5.3 | MIT | Copyright (c) 2020 kazuya kawaguchi |
 | vue-router | 4.6.4 | MIT | Copyright (c) 2019-present Eduardo San Martin Morote |
 
 Fonts: Inter (`@fontsource/inter`) and Vazirmatn (`@fontsource/vazirmatn`) are under the SIL Open Font License 1.1.

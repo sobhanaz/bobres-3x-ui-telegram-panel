@@ -216,7 +216,11 @@ func TestWaitingServiceIsSyncedSooner(t *testing.T) {
 	if waiting.FirstUseDays == nil || running.FirstUseDays != nil {
 		t.Fatalf("setup: waiting %+v, running %+v", waiting, running)
 	}
-	for _, id := range []string{waiting.ID, running.ID} {
+	_, full, _, _ := delivered(t, svc, s, 5813, plan)
+	if _, err := s.DB().Exec(ctx, `UPDATE core.subscriptions SET traffic_used_bytes = traffic_total_bytes * 96 / 100 WHERE id = $1`, full.ID); err != nil {
+		t.Fatal(err)
+	}
+	for _, id := range []string{waiting.ID, running.ID, full.ID} {
 		if _, err := s.DB().Exec(ctx, `UPDATE core.subscriptions SET last_synced_at = now() - interval '3 minutes' WHERE id = $1`, id); err != nil {
 			t.Fatal(err)
 		}
@@ -226,7 +230,11 @@ func TestWaitingServiceIsSyncedSooner(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(due) != 1 || due[0].ID != waiting.ID {
-		t.Fatalf("due after 3 minutes: %d services, want only the waiting one", len(due))
+	got := map[string]bool{}
+	for _, d := range due {
+		got[d.ID] = true
+	}
+	if len(due) != 2 || !got[waiting.ID] || !got[full.ID] {
+		t.Fatalf("due after 3 minutes: %v, want the waiting and the nearly full one", got)
 	}
 }

@@ -15,6 +15,8 @@ import (
 var (
 	expiryWarnings     = []time.Duration{3 * 24 * time.Hour, 24 * time.Hour}
 	trafficWarnPercent = int64(80)
+	// The traffic warning is sent once more when the use passes this share.
+	trafficLastPercent = int64(95)
 	// An end older than this is recorded without a message (e.g. services
 	// that ended before reminders existed).
 	staleEnd = 3 * 24 * time.Hour
@@ -22,16 +24,16 @@ var (
 
 // UsageWorker keeps each subscription's usage and limits in step with the
 // panel and sends the reminders: expiring soon, most traffic used, expired,
-// all traffic used. Each reminder goes out once per period; a renewal or
-// top-up starts a new period.
+// all traffic used. Each reminder goes out once per period (the traffic warning
+// twice: at 80% and at 95%); a renewal or top-up starts a new period.
 type UsageWorker struct {
 	svc  *Service
 	prov Provisioner
 	log  *slog.Logger
 	// Every is how often each subscription is synced.
 	Every time.Duration
-	// WaitingEvery is how often a service waiting for its first connection (first_use.go) is synced: its days start at that
-	// connection, so the customer who has just connected sees them start within this time, not within Every. At most Every.
+	// WaitingEvery is how often a service that must be read soon is synced, at most Every: one waiting for its first
+	// connection (first_use.go), whose days start then, and one that has used nearly all its traffic.
 	WaitingEvery time.Duration
 	// MissingEvery is how often a service the panel has no client for is asked about again: there is
 	// nothing to read until an operator makes the client again, and asking every Every would only repeat
@@ -143,6 +145,7 @@ func (w *UsageWorker) record(ctx context.Context, id string, u Usage, uerr error
 			return nil
 		}
 		missing := uerr == nil && u.Missing
+		wasNearlyFull := nearlyFull(sub)
 		if uerr == nil && !missing {
 			sub.TrafficUsed = u.UsedBytes
 			// The panel's limits are what the customer has (an operator may
@@ -169,6 +172,13 @@ func (w *UsageWorker) record(ctx context.Context, id string, u Usage, uerr error
 			}
 		}
 		r, kind, days := reminderDue(sub, w.now())
+		// The last warning, when this sync took the use past the share. r.Status
+		// keeps it off a service that has ended.
+		// shortcut: lost if an expiry warning is due in the very same sync; a
+		// column of its own would keep it.
+		if kind == "" && r.Status == "expiring_soon" && !wasNearlyFull && nearlyFull(sub) {
+			kind = events.ReminderLowTraffic
+		}
 		switch {
 		case missing:
 			// The panel has no client for the service, so it cannot work: no reminder is sent for it
@@ -215,6 +225,10 @@ func (w *UsageWorker) record(ctx context.Context, id string, u Usage, uerr error
 		}
 		return w.svc.publish(ctx, tx, events.SubscriptionReminder, e)
 	})
+}
+
+func nearlyFull(sub *store.Subscription) bool {
+	return sub.TrafficTotal != nil && *sub.TrafficTotal > 0 && sub.TrafficUsed*100 >= *sub.TrafficTotal*trafficLastPercent
 }
 
 // reminderDue decides a subscription's status, its reminder state and the one

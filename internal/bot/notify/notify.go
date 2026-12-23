@@ -335,7 +335,7 @@ func (n *Notifier) Handle(ctx context.Context, m eventbus.Message) error {
 				"days", i18n.Number(lang, int64(e.Days)), "date", n.expires(lang, e.ExpiresAt))
 		case events.ReminderLowTraffic:
 			text = n.cat.T(lang, "reminder.low_traffic", "id", shortID(e.SubscriptionID),
-				"used", i18n.Bytes(lang, e.TrafficUsedBytes), "total", i18n.Bytes(lang, e.TrafficTotalBytes))
+				"used", i18n.UsedBytes(lang, e.TrafficUsedBytes), "total", i18n.Bytes(lang, e.TrafficTotalBytes))
 		case events.ReminderExpired:
 			text = n.cat.T(lang, "reminder.expired", "id", shortID(e.SubscriptionID))
 		case events.ReminderDepleted:

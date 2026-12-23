@@ -8,6 +8,23 @@ All notable changes to BOBRES are written here. The format follows
 
 What comes next is in [docs/ROADMAP.md](docs/ROADMAP.md).
 
+## [0.30.0] — 2026-12-23
+
+**A customer is warned a second time before the traffic runs out, and the bot no longer shows a nearly full service as full.** No database migration; core and the bot change (the update does that).
+
+### Updating
+- No database migration. Core and the bot change, so update them together (`bobres update` does that).
+
+### Added
+- A second traffic warning when a service passes 95% of its traffic, with the renew and add-traffic buttons (the first is still at 80%).
+
+### Fixed
+- The bot no longer rounds used traffic up: 59.97 GB of 60 GB reads "59.9", not "60.0".
+- A service that has used 95% of its traffic is read from the panel every 2 minutes instead of 10, so the "traffic used up" message comes sooner.
+
+### Security
+- `vue-i18n` 11.5.3 in the dashboard and `golang.org/x/net` 0.64.0, for advisories published against the older versions.
+
 ## [0.29.1] — 2026-12-02
 
 **A reseller who buys a service gets the config in the delivery message too, and the config can be picked by its inbound's port.** No database migration; the bot, the dashboard and the help texts of core change (the update does that).
